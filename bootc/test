@@ -123,7 +123,7 @@ podman run --rm --privileged --pid=host --ipc=host --security-opt label=type:unc
 	--bootloader systemd --filesystem ext4 --karg rootflags=noatime \
 	--karg console=ttyS0 --karg systemd.journald.forward_to_console=1 \
 	--karg systemd.mount-extra=LABEL=EFI-SYSTEM:/boot:vfat:ro \
-	--karg systemd.mask=flatpak-preinstall.service \
+	--karg systemd.mask=flatpak-preinstall.timer \
 	${FALLBACK:+--target-imgref "$FALLBACK"} \
 	--root-ssh-authorized-keys /work/key.pub /work/disk.raw
 podman rmi "$INSTALL" >/dev/null

@@ -40,8 +40,9 @@
     failed on the T480's read-only ESP would make every good update fall back after three boots).
     The test fails when `/boot` is not mounted `ro` after the first boot. The waybar indicator,
     which reads the entries as the user, runs as `nobody` in the fallback test. Also
-    `systemd.mask=flatpak-preinstall.service`: the update and fallback VMs live past its 2 minute
-    timer, and each test would download the image's Flatpak apps from Flathub.
+    `systemd.mask=flatpak-preinstall.timer`: the update and fallback VMs live past its 2 minutes,
+    and each test would download the image's Flatpak apps from Flathub. The timer, not the
+    service: a timer whose unit is masked fails to start, a failed boot (first try, 2026-11-30).
   - `bootc/build` runs it twice: the candidate installed new with `--fallback
     <repository>:latest`: installed with `--target-imgref` latest (what an install follows), so
     the VM's own `bootc-update` stages latest as the clients' timer does; the staged entry gets
