@@ -1,0 +1,3 @@
+# Installed by flatpak-preinstall.timer (modules/flatpak): Flathub's Brave, verified by brave.com
+[Flatpak Preinstall com.brave.Browser]
+Branch=stable

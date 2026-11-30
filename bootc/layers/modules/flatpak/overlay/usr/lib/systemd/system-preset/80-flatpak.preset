@@ -1,0 +1,2 @@
+enable flatpak-preinstall.timer
+enable flatpak-update.timer

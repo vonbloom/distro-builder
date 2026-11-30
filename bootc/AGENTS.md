@@ -39,7 +39,9 @@
     exercising the read-only remounts of `bootc-boot-count` and `systemd-bless-boot` (a bless that
     failed on the T480's read-only ESP would make every good update fall back after three boots).
     The test fails when `/boot` is not mounted `ro` after the first boot. The waybar indicator,
-    which reads the entries as the user, runs as `nobody` in the fallback test.
+    which reads the entries as the user, runs as `nobody` in the fallback test. Also
+    `systemd.mask=flatpak-preinstall.service`: the update and fallback VMs live past its 2 minute
+    timer, and each test would download the image's Flatpak apps from Flathub.
   - `bootc/build` runs it twice: the candidate installed new with `--fallback
     <repository>:latest`: installed with `--target-imgref` latest (what an install follows), so
     the VM's own `bootc-update` stages latest as the clients' timer does; the staged entry gets
@@ -103,7 +105,8 @@
   (`git describe --always --dirty --abbrev=40`; `safe.directory` because root runs git in admin's
   checkout; `unknown` in a copy without `.git`): which change built an image that misbehaves.
 - `layers/` (until 2026-10-18 `build-recipe.sh` replayed the arkdep recipes and undid what bootc
-  does not want): a host's `layers.list` must start with `base` (`ci/check` checks the names).
+  does not want): a host's `layers.list` must start with `base` (`ci/check` checks the names); it
+  may name another host's directory (a variant of that machine, `t480-kde`), never its own.
   `apply-layers` applies each layer, then the host directory: `pacman -S --needed` of its
   `packages.list` (one transaction per layer: `linux-cachyos` and `dracut` must stay in the same
   one, dracut provides the kernel's initramfs dependency), then its `overlay/` (below). Then the
@@ -357,6 +360,43 @@ Workstation module:
   was assembled from the dotfiles' `default.ini` and installed hundreds of packages on its first
   start; a session that ended meanwhile left it half set up (bootc T480 rehearsal, 2026-10-08),
   which a box from the image (nothing to install, `/.containersetupdone` in it) cannot be.
+- **Podman storage** (`podman-cleanup.timer`, user, monthly; in the sway layer until 2026-11-30):
+  removes images unused by any container for 30 days and old VS Code server versions in the dev
+  containers' shared `vscode` volume (VS Code adds one per update and never removes them: 10
+  versions, 6 GB in 2026-10), and all but the highest version of each extension download in its
+  `extensionsCache` (`sort -V`, `.sigzip` signatures go with their package; an age limit kept nearly
+  everything: some extensions publish daily, 8 GB in a month). It never removes containers or
+  volumes. After a VS Code update, windows of several dev containers restored at once race to
+  install the new server into that shared volume: the losers fail (`mv -n ...` then `rmdir: ...
+  Directory not empty`), "Reload Window" fixes them (the server is installed by then). Accepted
+  (2026-10-08): `dev.containers.cacheVolume: false` (a server per container) or
+  `window.restoreWindows: one` would avoid it at a permanent cost.
+- **Slow shutdown with containers**: rootless containers started outside systemd (VS Code
+  devcontainers, distrobox) kept their conmon scopes alive until the 90 s stop timeout.
+  `podman-stop-all.service` (user) runs `podman stop --all` when the session ends, and
+  `user.conf.d/50-stop-timeout.conf` caps any user unit or scope at 15 s.
+- Its user units are enabled by `10-workstation.preset` (until 2026-11-30 by the sway layer's,
+  which the KDE layer would have lacked), and `libnotify` is listed for `deploy-userland`. A
+  prefix drop-in (`podman-.service.d/system-users.conf`) gives every `podman-*.service` user unit
+  `ConditionUser=!@system`: the `--global` preset enables podman's own (`podman-restart`,
+  `podman-auto-update`, `podman-clean-transient`) for every user manager, and SDDM's greeter runs
+  one as `sddm`, where podman logged "no subuid ranges found for user" (first KDE test,
+  2026-11-30). `podman.service` (no dash in the name) is not matched.
+
+Flatpak module (`layers/modules/flatpak`, since 2026-11-30):
+
+- Flathub is the package's `/usr/share/flatpak/remotes.d/flathub.flatpakrepo`, added to the system
+  installation by flatpak itself. Apps an image ships are `.preinstall` files in
+  `/usr/share/flatpak/preinstall.d` (`flatpak-preinstall(1)`, flatpak 1.18: a host's own list,
+  `t480-kde`: Brave); `flatpak preinstall` syncs the installation with them, removing what a
+  newer image dropped and leaving uninstalled what the user removed. The apps themselves stay in
+  `/var/lib/flatpak`, out of the image: baking them into `/usr` would need a read-only extra
+  installation and a new image for every app update.
+- Timers, not `network-online.target`: nothing waits for the network at boot (base layer), and
+  with NetworkManager (KDE layer) `NetworkManager-wait-online` would fail every boot away from a
+  network, a failed unit that boot counting reads as a failed update. `flatpak-preinstall`
+  ignores its failures (`-`, it runs 2 minutes after boot, retried hourly); `flatpak-update` runs
+  15 minutes after boot and then daily, without `Persistent=` (a missed run would start at boot).
 
 Sway layer (`layers/desktop/sway`):
 
@@ -404,20 +444,6 @@ Sway layer (`layers/desktop/sway`):
   ubicacions*) only once Thunar has mounted it. Kept anyway: Thunar is unchanged and any file
   dialog can then browse a mounted share; a Syncthing outbox is the clean one-click save into a
   share (homelab `docs/`).
-- **Podman storage** (`podman-cleanup.timer`, user, monthly, sway layer): removes images unused by
-  any container for 30 days and old VS Code server versions in the dev containers' shared `vscode`
-  volume (VS Code adds one per update and never removes them: 10 versions, 6 GB in 2026-10), and all
-  but the highest version of each extension download in its `extensionsCache` (`sort -V`, `.sigzip`
-  signatures go with their package; an age limit kept nearly everything: some extensions publish
-  daily, 8 GB in a month). It never removes containers or volumes. After a VS Code update, windows
-  of several dev containers restored at once race to install the new server into that shared volume:
-  the losers fail (`mv -n ...` then `rmdir: ... Directory not empty`), "Reload Window" fixes them
-  (the server is installed by then). Accepted (2026-10-08): `dev.containers.cacheVolume: false` (a
-  server per container) or `window.restoreWindows: one` would avoid it at a permanent cost.
-- **Slow shutdown with containers**: rootless containers started outside systemd (VS Code
-  devcontainers, distrobox) kept their conmon scopes alive until the 90 s stop timeout.
-  `podman-stop-all.service` (user, sway layer) runs `podman stop --all` when the session ends, and
-  `user.conf.d/50-stop-timeout.conf` caps any user unit or scope at 15 s.
 - **Music module** (`custom/music`, `music-status`, Python; since 2026-11-09, in place of waybar's
   `mpd` module, which showed "Disconnected" with no MPD server): it finds squeezelite's
   established connection to port 3483 in `/proc/net/tcp` (the box shares the host's network). Its
@@ -435,3 +461,31 @@ Sway layer (`layers/desktop/sway`):
   overrides `modules-right` without `backlight` (keys in the including bar win), so add or remove
   right-side modules in both lists. Test a change with `waybar -c <copy>/config.jsonc` (rewrite the
   absolute include path to the copy).
+
+KDE layer (`layers/desktop/kde`, the `t480-kde` image, since 2026-11-30):
+
+- **Presets**: `70-kde.preset` sorts before the laptop module's and the base layer's (first match
+  wins), so its `disable` of `systemd-networkd`, `systemd-networkd-wait-online` and `iwd` beats
+  their `enable`. Named `80-kde.preset` it would still sort before `80-laptop.preset` (k < l), but
+  only by the alphabet. NetworkManager uses its own DHCP client, whose default client identifier is
+  the MAC (`ClientIdentifier=mac` of the networkd files, above), and `systemd-resolved` through the
+  stub `resolv.conf` link of the base layer, which it detects by itself.
+- **SDDM** on Wayland in KWin (`sddm.conf.d/10-wayland.conf`): without it SDDM starts an X server
+  (`xorg-server` is a dependency of sddm anyway). Its keyboard layout comes from systemd-localed
+  (`--locale1`), which reads `/etc/X11/xorg.conf.d/00-keyboard.conf`; the Plasma session's is
+  `/etc/xdg/kxkbrc`. `vconsole.conf` (base) is the console's only.
+- **KWallet**: sddm's own `/etc/pam.d/sddm` already has `-auth`/`-session` lines for
+  `pam_kwallet5` (and `pam_gnome_keyring`, absent here), so the layer ships no PAM file.
+  `kwallet` provides `org.freedesktop.secrets` (`ksecretd`), like gnome-keyring: never both in one
+  image, they would race for the name.
+- **Package choices** (checked in an Arch container, 2026-11-30): `pipewire-jack`, or pacman picks
+  `jack2` for Plasma's `jack` dependency; `noto-fonts` satisfies sddm's `ttf-font`; Plasma 6.8
+  pulls no phonon backend. `discover` without `packagekit-qt6`: its pacman backend would offer
+  updates that cannot be applied on a read-only `/usr`. TLP has no power-profiles-daemon API, so
+  Plasma's power profiles stay hidden (`power-profiles-daemon` conflicts with TLP).
+- **bootc-update-notify** (user, `graphical-session.target`, ordered after
+  `plasma-plasmashell.service`, the notification server): the sway indicator's
+  (`arkdep-update-status`) logic as notifications, once per key per session
+  (`$XDG_RUNTIME_DIR/bootc-update-notified`), since `bootc-update` rewrites its status every 4
+  hours. Its `.path` watches `/run/bootc-update/staged`. `bootc/test` checks the indicator only
+  when `arkdep-update-status` is in the image.

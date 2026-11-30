@@ -34,6 +34,6 @@ gvfs
 gvfs-smb
 # Secret Service for Brave and VS Code (userland box), unlocked at login (pam.d/login)
 gnome-keyring
-# notify-send (foot, deploy-userland of the workstation module), shown by mako
+# notify-send (foot; deploy-userland's is in the workstation module), shown by mako
 libnotify
 xdg-user-dirs

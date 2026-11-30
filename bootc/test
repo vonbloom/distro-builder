@@ -113,7 +113,8 @@ podman pull "${pull[@]}" "$INSTALL"
 # the serial console: any failure, also after the getty started. The ESP read-only at /boot as on
 # an installed machine (bootc/install: bootc writes systemd.mount-extra=UUID=<ESP>:/boot:auto:ro);
 # to-disk's own layout leaves it to systemd-gpt-auto-generator, which mounts it read-write (and
-# for root only), so the remounts of bootc-boot-count and systemd-bless-boot went untested
+# for root only), so the remounts of bootc-boot-count and systemd-bless-boot went untested. No
+# Flatpak apps (modules/flatpak): each test would download them from Flathub
 ssh-keygen -q -t ed25519 -N '' -C bootc-test -f "$work/key"
 truncate -s 20G "$work/disk.raw"
 podman run --rm --privileged --pid=host --ipc=host --security-opt label=type:unconfined_t \
@@ -122,6 +123,7 @@ podman run --rm --privileged --pid=host --ipc=host --security-opt label=type:unc
 	--bootloader systemd --filesystem ext4 --karg rootflags=noatime \
 	--karg console=ttyS0 --karg systemd.journald.forward_to_console=1 \
 	--karg systemd.mount-extra=LABEL=EFI-SYSTEM:/boot:vfat:ro \
+	--karg systemd.mask=flatpak-preinstall.service \
 	${FALLBACK:+--target-imgref "$FALLBACK"} \
 	--root-ssh-authorized-keys /work/key.pub /work/disk.raw
 podman rmi "$INSTALL" >/dev/null

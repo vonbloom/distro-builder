@@ -1,0 +1,10 @@
+[Unit]
+Description=Notify a bootc update when bootc-update writes its status
+PartOf=graphical-session.target
+After=graphical-session.target
+
+[Path]
+PathChanged=/run/bootc-update/staged
+
+[Install]
+WantedBy=graphical-session.target

@@ -1,0 +1,12 @@
+[Unit]
+Description=Notify the bootc updates: a staged image, an image that did not boot
+# The notifications are plasmashell's
+After=plasma-plasmashell.service
+PartOf=graphical-session.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/bootc-update-notify
+
+[Install]
+WantedBy=graphical-session.target

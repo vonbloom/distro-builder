@@ -1,0 +1,6 @@
+# Flatpak apps, installed system-wide into /var/lib/flatpak: shared by every deployment and left
+# alone by image updates. Flathub comes with the package (/usr/share/flatpak/remotes.d), added as
+# a remote the first time flatpak runs. Apps an image ships go into
+# /usr/share/flatpak/preinstall.d (flatpak-preinstall.timer installs them), updates are daily
+# (flatpak-update.timer)
+flatpak

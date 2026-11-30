@@ -38,7 +38,7 @@ chosen so that the player does not depend on a user session; PipeWire is install
 | Layer | Content | Images |
 |---|---|---|
 | base | What every machine needs to boot and be administered | `base-v3` (laptops), `base` (x86-64 generic: the thin client) |
-| desktop | Session and graphical environment | `sway`, `cinnamon` |
+| desktop | Session and graphical environment | `sway`, `kde` (since 2026-11-30, `t480-kde`), `cinnamon` |
 | host | The hardware and the use of one machine | `p14s`, `t480`, `s920` |
 
 Every machine is unique, so the third layer is the host itself. What repeats between hosts goes
@@ -51,7 +51,8 @@ Where today's `depends/generic` would go:
 |---|---|
 | base | `base`, dracut, openssh, sudo, zsh, tmux, smartmontools, nvme-cli, fwupd, zram, nftables + `fw`, journald, locale, sysctl, the registry's client config + sigstore key |
 | module `laptop` | tlp, iwd + `80-wifi.network`, brightnessctl, wireless-regdb, `sleep.conf` (hibernation), plymouth, bluez (ready, radio off at startup) |
-| module `workstation` | distrobox + `userland-update`/`deploy-userland`, pass, stow. btrbk left on 2026-10-18; libvirt on 2026-10-20, with QEMU moved to the userland box (the test VMs) |
+| module `workstation` | distrobox + `userland-update`/`deploy-userland`, pass, stow, the podman cleanup and stop units (from the sway layer, 2026-11-30). btrbk left on 2026-10-18; libvirt on 2026-10-20, with QEMU moved to the userland box (the test VMs) |
+| module `flatpak` | flatpak with Flathub (since 2026-11-30, `t480-kde`) |
 | gone with bootc | arkdep, arkane-keyring, nss-altfiles |
 
 Example of why the split matters: in the base, `deploy-userland` would pull the 1.6 GB userland

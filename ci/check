@@ -86,8 +86,10 @@ for dir in "$LAYERS"/host/*/; do
 	[[ -f $dir/layers.list ]] || { echo "host $host: no layers.list"; fail "host $host"; continue; }
 	[[ $(grep -vE '^\s*(#|$)' "$dir/layers.list" | head -1) == base ]] ||
 		{ echo "host $host: layers.list must start with base"; fail "host $host"; }
+	# Another host's directory is a layer too (a variant of that machine: t480-kde names host/t480);
+	# the host's own is applied after the list
 	while read -r layer; do
-		[[ -d $LAYERS/$layer && $layer != host/* ]] ||
+		[[ -d $LAYERS/$layer && $layer != "host/$host" ]] ||
 			{ echo "host $host: layers.list names a missing layer: $layer"; fail "host $host"; }
 	done < <(grep -vE '^\s*(#|$)' "$dir/layers.list")
 done

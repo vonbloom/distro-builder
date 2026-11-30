@@ -2,3 +2,5 @@
 distrobox
 pass
 stow
+# notify-send: deploy-userland's "Sistema a punt"
+libnotify

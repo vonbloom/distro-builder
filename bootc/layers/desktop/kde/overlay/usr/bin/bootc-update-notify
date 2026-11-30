@@ -1,0 +1,46 @@
+#!/usr/bin/bash
+# Desktop notifications of the bootc updates (KDE layer; on sway the waybar indicator,
+# arkdep-update-status, shows the same): the image bootc-update staged (/run/bootc-update/staged),
+# or else an image that did not boot (its boot entry has no tries left: bootc-boot-count). Each
+# once per session: run at login (bootc-update-notify.service) and whenever bootc-update writes its
+# status (bootc-update-notify.path: every 4 hours, mostly with the same image).
+
+set -uo pipefail
+
+STATUS=/run/bootc-update/staged
+SEEN=${XDG_RUNTIME_DIR:?}/bootc-update-notified
+
+recipe='' version='' pkgs=''
+eval "$(grep -E '^(recipe|version|pkgs)=[A-Za-z0-9:/._-]*$' "$STATUS" 2>/dev/null)"
+failed=''
+for entry in /boot/loader/entries/*+0.conf /boot/loader/entries/*+0-*.conf; do
+	[[ -f $entry ]] && failed=$(sed -n 's/^title //p' "$entry")
+done
+
+# notify <key> <icon> <summary> <body>: once per key and session
+notify() {
+	grep -qxF "$1" "$SEEN" 2>/dev/null && return
+	notify-send -a Actualitzacions -i "$2" "$3" "$4" && echo "$1" >>"$SEEN"
+}
+
+# Packages of the list at URL $1 that are new or have another version than installed
+changed_packages() {
+	curl -sf --max-time 10 "$1" | awk '
+		NR == FNR { installed[$1] = $2; next }
+		!($1 in installed) || installed[$1] != $2 { n++ }
+		END { print n + 0 }' <(pacman -Q) -
+}
+
+if [[ -n $recipe ]]; then
+	changes=''
+	if [[ -n $pkgs ]] && n=$(changed_packages "$pkgs"); then
+		changes=" ($n paquets nous o actualitzats)"
+	fi
+	notify "staged $recipe $version" system-reboot "Imatge nova preparada" \
+		"$recipe $version$changes: comença en reiniciar."
+elif [[ -n $failed ]]; then
+	running=$(. /usr/lib/os-release && echo "$PRETTY_NAME")
+	notify "failed $failed" dialog-warning "La imatge nova no ha arrencat" \
+		"$failed ha fallat tres arrencades i funciona $running. La substituirà una imatge més nova."
+fi
+exit 0

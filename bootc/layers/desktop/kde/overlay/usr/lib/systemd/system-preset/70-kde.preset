@@ -1,0 +1,9 @@
+# Before the other layers' 80-<layer>.preset and 81-base.preset (first match wins): NetworkManager
+# (plasma-nm) instead of systemd-networkd and iwd, enabled by the base layer and the laptop module.
+# NetworkManager drives wpa_supplicant; iwd stays installed but stopped (its saved networks stay in
+# /var/lib/iwd)
+enable sddm.service
+enable NetworkManager.service
+disable systemd-networkd.service
+disable systemd-networkd-wait-online.service
+disable iwd.service

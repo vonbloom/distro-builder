@@ -1,0 +1,12 @@
+[Unit]
+Description=Install the Flatpak apps the image lists (/usr/share/flatpak/preinstall.d)
+Documentation=man:flatpak-preinstall(1)
+
+[Service]
+Type=oneshot
+# Installs what the image lists and is missing, and removes what a newer image no longer lists; an
+# app the user uninstalled stays uninstalled. Offline it fails: "-" keeps that out of the boot's
+# result (boot counting), and the timer tries again
+ExecStart=-/usr/bin/flatpak preinstall --system --assumeyes --noninteractive
+Nice=19
+IOSchedulingClass=idle

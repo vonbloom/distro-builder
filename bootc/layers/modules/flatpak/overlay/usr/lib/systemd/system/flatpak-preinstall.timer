@@ -1,0 +1,12 @@
+[Unit]
+Description=Install the Flatpak apps the image lists, after boot and hourly until it succeeds
+
+[Timer]
+# Not network-online.target: with nothing that waits for the network at boot, a wait-online unit
+# would only be a failed unit on every boot away from a network. 2 minutes, then hourly (cheap once
+# everything is installed)
+OnBootSec=2min
+OnUnitActiveSec=1h
+
+[Install]
+WantedBy=timers.target

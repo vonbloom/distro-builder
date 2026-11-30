@@ -1,0 +1,9 @@
+[Unit]
+Description=Update the Flatpak apps and remove unused runtimes
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/flatpak update --system --assumeyes --noninteractive
+ExecStart=/usr/bin/flatpak uninstall --system --unused --assumeyes --noninteractive
+Nice=19
+IOSchedulingClass=idle

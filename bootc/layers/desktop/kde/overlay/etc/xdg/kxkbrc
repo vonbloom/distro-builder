@@ -1,0 +1,5 @@
+# Default keyboard layout of the Plasma sessions (System Settings writes the user's own
+# ~/.config/kxkbrc over it)
+[Layout]
+LayoutList=es
+Use=true

@@ -1,0 +1,12 @@
+[Unit]
+Description=Daily update of the Flatpak apps
+
+[Timer]
+# Not Persistent=: a missed run would start at boot, and offline it would be a failed unit in the
+# boot's result (boot counting). Late enough after boot for the network to be up
+OnBootSec=15min
+OnUnitActiveSec=1d
+RandomizedDelaySec=10min
+
+[Install]
+WantedBy=timers.target

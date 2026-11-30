@@ -2,16 +2,18 @@
 
 [bootc](https://github.com/bootc-dev/bootc) images of the hosts, replacing arkdep (trial since
 2026-10-07), based on the Arch image of [bootcrew/mono](https://github.com/bootcrew/mono). The T480
-runs bootc (`t480`, built weekly) and the P14s stays on arkdep until it moves (`p14s` bootc image by
-hand); `../install` sets the schedules. Implementation notes and pitfalls: `AGENTS.md` in this
-directory.
+runs bootc (`t480`, built weekly; `t480-kde`, the same machine with KDE Plasma, by hand) and the
+P14s stays on arkdep until it moves (`p14s` bootc image by hand); `../install` sets the
+schedules. Implementation notes and pitfalls: `AGENTS.md` in this directory.
 
 - `layers/`: what goes into the images, one directory per layer (`docs/layers.md`): `base` (boot,
-  administration, the registry and bootc updates), `modules/laptop` (power, Wi-Fi, Bluetooth) and
-  `modules/workstation` (the userland box), `desktop/sway`, and `host/<host>` (hardware, hostname).
-  Each has a `packages.list` and an `overlay/` (files copied to `/`); a host's `layers.list` names
-  the layers of its image in order. Taken from the arkdep recipes on 2026-10-18 (since then
-  `image/arkdep-build.d` is frozen: fixes only, for the P14s).
+  administration, the registry and bootc updates), `modules/laptop` (power, Wi-Fi, Bluetooth),
+  `modules/workstation` (the userland box, podman) and `modules/flatpak`, `desktop/sway` and
+  `desktop/kde`, and `host/<host>` (hardware, hostname). Each has a `packages.list` and an
+  `overlay/` (files copied to `/`); a host's `layers.list` names the layers of its image in order.
+  A variant of a machine is a host of its own that names the machine's directory among its layers
+  (`t480-kde`: `host/t480` with `desktop/kde` instead of `desktop/sway`). Taken from the arkdep
+  recipes on 2026-10-18 (since then `image/arkdep-build.d` is frozen: fixes only, for the P14s).
 - `Containerfile`: CachyOS v3 repositories (`layers/base/pacman.conf`) and `linux-cachyos`;
   `bootc` from the `[aur]` repository (`aur/local/bootc`: pinned version, no SELinux); composefs
   backend.
@@ -142,7 +144,7 @@ Install:
 
 First session:
 
-1. Log in on tty1: sway starts.
+1. Log in on tty1: sway starts (`t480-kde`: SDDM, the [KDE image](#the-kde-image-t480-kde)).
 2. If the home partition has an older `~/.dotfiles` checkout, update it (`git stash` local changes
    first) and restow: `cd ~/.dotfiles && git pull && ./install`. `deploy-userland` only clones the
    dotfiles when `~/.dotfiles` is missing.
@@ -171,7 +173,8 @@ machine keeps the `loader.conf` of its install until it is changed by hand:
 
 ## The session
 
-What the layers set up for the user (the arkdep images have the same):
+What the sway layer sets up for the user (the arkdep images have the same; the KDE image:
+[below](#the-kde-image-t480-kde)):
 
 - Logging in on tty1 starts sway (`/etc/zsh/zlogin`; a `~/.config/zsh/.zlogin` turns it off) and
   unlocks gnome-keyring, the Secret Service Brave and VS Code use from the userland box.
@@ -194,10 +197,61 @@ What the layers set up for the user (the arkdep images have the same):
 - swayidle locks the screen after 10 minutes and, on battery only, suspends after 15. The lid
   suspends only on battery: on the charger or the dock, closing it does nothing. logind never
   suspends an idle machine by itself.
-- `podman-cleanup.timer` (user, monthly) removes images no container used for 30 days, and the
-  old VS Code server versions and extension downloads of the dev containers; never containers or
-  volumes.
+- `podman-cleanup.timer` (user, monthly; workstation module, so the KDE image too) removes images no
+  container used for 30 days, and the old VS Code server versions and extension downloads of the dev
+  containers; never containers or volumes.
 - The journal is capped at 1 GiB.
+
+## The KDE image (`t480-kde`)
+
+The T480 with KDE Plasma instead of sway (`desktop/kde`), and Flatpak (`modules/flatpak`); the
+rest as `t480`: the same base, laptop and workstation layers (the userland box, podman) and
+hardware. What differs:
+
+- SDDM, on Wayland, is the login screen, and the Plasma session starts from it.
+- NetworkManager, for Plasma's network applet, replaces systemd-networkd and iwd (both left
+  disabled; iwd's saved networks stay in `/var/lib/iwd`). Wi-Fi networks are joined again from the
+  applet, and a WireGuard tunnel of networkd (`/etc/systemd/network`) is created again in
+  NetworkManager (its settings import a wg-quick `.conf`).
+- KWallet is the Secret Service (Brave and VS Code of the userland box, with the dotfiles'
+  `--password-store=gnome-libsecret`), unlocked at the SDDM login by `pam_kwallet5`.
+- Flatpak apps come from Flathub, set up by the package: Discover (its Flatpak and fwupd
+  backends; no pacman backend), or `flatpak install flathub <app>` (system-wide, the password of a
+  `wheel` user). They live in `/var/lib/flatpak`, kept by every update and rollback, and are
+  updated daily (`flatpak-update.timer`). Permissions: System Settings, *Flatpak*.
+- Brave comes preinstalled as a Flatpak (Flathub's, verified by brave.com): the image lists it in
+  `/usr/share/flatpak/preinstall.d`, and `flatpak-preinstall.timer` installs it a couple of minutes
+  after the first boot with a network (it retries hourly). An image that stops listing an app
+  removes it; an app the user uninstalls is not installed again.
+- A notification tells when `bootc-update` has staged a new image (with its package changes) or a
+  new image did not boot (boot counting, above): what sway's waybar indicator shows. Nothing shows
+  a newer userland image: run `userland-update --dry-run`.
+- Power: Plasma's own settings (powerdevil) handle the lid and idle, not swayidle; by default the
+  lid does nothing while an external monitor is connected.
+
+Building: `sudo systemctl start build-bootc@t480-kde` on the server, or the status page; weekly
+once in `BOOTC_RECIPES` of `install`. Installing: `/root/install --host t480-kde ...` (the model
+only picks `t480` by itself), or switching an installed T480, from either image to the other:
+
+```sh
+sudo bootc switch <server>:5000/t480-kde:latest   # back: <server>:5000/t480:latest
+systemctl reboot
+```
+
+The home is the same: sway and Plasma keep their configuration side by side, and the userland box
+stays. Whatever a user changes in Plasma lives in their home (`~/.config`, `~/.local/share`):
+updates and rollbacks never touch it, nor does a reinstall that keeps the home partition (`--home`);
+only `--disk` formats it, so back the home up before that. The keyring differs, though: Brave and VS
+Code encrypt their saved passwords and sessions with a key kept in the keyring, gnome-keyring on
+sway and KWallet on KDE. Without the same key in KWallet, Brave starts logged out with no saved
+passwords (and the same back on sway once KDE made new ones). Copy the keys once, before the first
+KDE session runs Brave or VS Code:
+
+1. On sway (gnome-keyring unlocked), list them with their secrets:
+   `secret-tool search --all --unlock xdg:schema chrome_libsecret_os_crypt_password_v2`
+   (one per app: `application = brave`, VS Code's...).
+2. On KDE, store each with the same label and attributes, pasting its secret:
+   `secret-tool store --label='<label>' xdg:schema chrome_libsecret_os_crypt_password_v2 application <app>`.
 
 ## Building and testing on a workstation
 

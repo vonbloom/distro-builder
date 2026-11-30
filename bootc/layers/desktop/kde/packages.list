@@ -1,0 +1,47 @@
+# KDE Plasma on Wayland, with SDDM as the login screen (etc/sddm.conf.d)
+plasma-desktop
+sddm
+sddm-kcm
+kscreen
+xdg-desktop-portal-kde
+# GTK apps (the userland box's too) in Breeze
+kde-gtk-config
+breeze-gtk
+# Applets: sound, network, Bluetooth (bluez: laptop module)
+plasma-pa
+plasma-nm
+bluedevil
+# SMART warnings (smartmontools: base layer)
+plasma-disks
+# NetworkManager, for plasma-nm: it replaces the laptop module's systemd-networkd + iwd here
+# (70-kde.preset)
+networkmanager
+# KWallet, also the Secret Service of Brave and VS Code (userland box), unlocked at the SDDM login
+# (pam_kwallet5 in sddm's /etc/pam.d/sddm)
+kwallet-pam
+kwalletmanager
+# Apps on the host: terminal, files (kio-extras: smb:// and thumbnails), archives (Dolphin's
+# menus), screenshots. The rest from Flathub (modules/flatpak)
+konsole
+dolphin
+kio-extras
+ark
+spectacle
+# Flatpak apps and firmware (fwupd: base layer) from Discover. Never packagekit-qt6: pacman does
+# not run on a bootc host. Flatpak permissions in System Settings
+discover
+flatpak-kcm
+mesa
+# Audio, as in the sway layer. PipeWire asks RTKit for realtime scheduling of its audio threads
+# (without it audio dropped out under load); pipewire-jack provides jack (Plasma pulls it), or
+# pacman picks jack2
+pipewire
+pipewire-pulse
+pipewire-jack
+rtkit
+wireplumber
+# Plasma's default font (also sddm's ttf-font), its emoji font, and the terminal font of the
+# dotfiles
+noto-fonts
+noto-fonts-emoji
+ttf-jetbrains-mono-nerd
