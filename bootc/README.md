@@ -249,10 +249,14 @@ hardware. What differs:
 - Dolphin pinned in the task manager, once for every user (an update script): Plasma's default
   pins the default file manager, which a home from sway can have set to Thunar (the userland box).
 - The taskbar on every screen: a screen without a panel gets a copy of the first screen's panels,
-  widgets and settings included, at login and when it is plugged in
+  widgets and settings included, and its wallpaper, at login and when it is plugged in
   (`plasma-panels-all-screens.service`). Once per screen: a panel removed from a screen stays
   removed (`~/.config/plasma-panels-all-screensrc` lists the screens done), and Plasma itself
   brings a screen's panel back when the screen returns.
+- The wallpaper is a slideshow of the wallpaper folders, a new picture every 15 minutes: Plasma's
+  (`/usr/share/wallpapers`) and the user's own (`~/.local/share/wallpapers`, subfolders included).
+  Set once for every user on the desktops that had a single picture (an update script); a desktop
+  can get another wallpaper from its context menu.
 - Night light from sunset to sunrise (4000 K at night), at the same place as sway's wlsunset:
   System Settings, *Llum nocturna*, changes it for a user.
 - Power: Plasma's own settings (powerdevil) handle the lid and idle, not swayidle. On AC power (the

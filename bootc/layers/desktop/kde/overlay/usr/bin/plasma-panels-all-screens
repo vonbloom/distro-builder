@@ -1,9 +1,11 @@
 #!/usr/bin/bash
 # Plasma's panels on every screen, as Windows' taskbar (KDE layer): a screen without a panel gets a
 # copy of each panel of Plasma's first screen (0, the primary): its place and size, its widgets in
-# order and their settings. Once per screen: a panel the user removes from a screen stays removed
-# (the screens done are in ~/.config/plasma-panels-all-screensrc); a screen plugged again gets back
-# its panel from Plasma itself. Plasma only clones a panel by hand (Edit mode, Clone Panel), and creates
+# order and their settings. Its desktop gets the first screen's wallpaper too (Plasma gives a new
+# desktop a single picture: the image's own default is a slideshow, slideshow-wallpaper.js). Once
+# per screen: a panel the user removes from a screen stays removed, a wallpaper changed stays (the
+# screens done are in ~/.config/plasma-panels-all-screensrc); a screen plugged again gets back its
+# panel and wallpaper from Plasma itself. Plasma only clones a panel by hand (Edit mode, Clone Panel), and creates
 # its default panel on the first screen only.
 # Usage: plasma-panels-all-screens          copy now
 #        plasma-panels-all-screens --watch  copy now and after every screen plugged or unplugged
@@ -69,9 +71,15 @@ const sources = panels().filter(panel => panel.screen === 0);
 if (sources.length === 0) {
     print("no panel on screen 0");
 } else {
+    const sourceDesktop = desktopForScreen(0);
     for (let screen = 1; screen < screenCount; ++screen) {
         if (done.includes(String(screen))) {
             continue;
+        }
+        const desktop = desktopForScreen(screen);
+        if (sourceDesktop && desktop) {
+            desktop.wallpaperPlugin = sourceDesktop.wallpaperPlugin;
+            copyConfig(sourceDesktop, desktop, ["Wallpaper"]);
         }
         if (!panels().some(panel => panel.screen === screen)) {
             for (const source of sources) {

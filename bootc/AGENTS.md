@@ -528,13 +528,18 @@ KDE layer (`layers/desktop/kde`, the `t480-kde` image, since 2026-11-30):
   needed; scripts under the user's own data directory are skipped (`pendingUpdateScripts`).
   `apply-layers` rebuilds the icon caches after the overlays.
 - **Update scripts** (the same directory: the launcher icon, `taskview-instead-of-pager.js`,
-  `dolphin-pinned.js`): a widget's `currentConfigGroup` starts at its settings (libplasma's
+  `dolphin-pinned.js`, `slideshow-wallpaper.js`): a widget's `currentConfigGroup` starts at its settings (libplasma's
   `Applet::config()` is the applet's `Configuration` group), so main.xml's `General` is
   `["General"]`; `["Configuration", "General"]` reads and writes a group nobody uses (a version of
   these scripts did). A widget's `index` is its place in the panel's saved `AppletOrder`, which a
   new profile does not have when the scripts run: -1, and setting an index then put Task View
   first; the script saves the order the widgets came in first. `writeConfig` of a list takes a
-  JavaScript array (below).
+  JavaScript array (below). libplasma gives every new desktop `org.kde.image`
+  (`ContainmentPrivate::defaultWallpaperPlugin`, no setting): the slideshow reaches existing
+  desktops through the update script, the desktops of screens plugged later through
+  `plasma-panels-all-screens` (a copy of the first screen's wallpaper and its `Wallpaper` config
+  group), and a reset layout through the layout (dotfiles-plasma's sets it). The slideshow's
+  default `SlidePaths` is `preferred://wallpaperlocations`: no folder needs writing.
 - **Panels on every screen** (`plasma-panels-all-screens`, its user unit): desktop scripting over
   D-Bus. `writeConfig` hands the value to the running widget's settings schema (its live state)
   and writes the entry; a list given as text became one item (the copy's task manager showed one
