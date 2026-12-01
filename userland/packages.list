@@ -26,8 +26,12 @@ visual-studio-code-bin podman git
 # gvfs: GIO's client of the host's gvfs daemon (smb:// in Thunar); the daemon and its backends
 # (gvfs-smb) are the host images' (sway layer)
 thunar gvfs adw-gtk-theme
-# remote-viewer: the screen of test VMs (iso/test-vm, VNC or SPICE with sound)
+# remote-viewer: the screen of test VMs (iso/test-vm, VNC or SPICE with sound) and the SPICE
+# console of Proxmox VMs (dotfiles vm-console --spice); exported
 virt-viewer
+# FreeRDP 3: sdl-freerdp3 is vm-console's Remote Desktop client (H.264/AVC 444, resolution that
+# follows the window); exported
+freerdp
 # QEMU for the throwaway test VMs (iso/test-vm, iso/test-install): KVM, OVMF and QEMU's user
 # networking work in the box; the bootc images have no virtualization since 2026-10-20. The
 # virtio-vga module (test-vm's screen) needs the virtio-gpu one, which Arch does not declare:
