@@ -1,0 +1,14 @@
+[Unit]
+Description=Copy Plasma's panels to every screen, also those plugged later
+Documentation=file:///usr/bin/plasma-panels-all-screens
+# The panels are plasmashell's: it runs the copy (desktop scripting over D-Bus)
+After=plasma-plasmashell.service
+PartOf=graphical-session.target
+
+[Service]
+ExecStart=/usr/bin/plasma-panels-all-screens --watch
+Restart=on-failure
+RestartSec=30s
+
+[Install]
+WantedBy=graphical-session.target

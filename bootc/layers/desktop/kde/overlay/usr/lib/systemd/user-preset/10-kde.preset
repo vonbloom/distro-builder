@@ -5,3 +5,4 @@ enable pipewire-pulse.service
 enable wireplumber.service
 enable bootc-update-notify.path
 enable bootc-update-notify.service
+enable plasma-panels-all-screens.service

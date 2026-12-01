@@ -527,6 +527,27 @@ KDE layer (`layers/desktop/kde`, the `t480-kde` image, since 2026-11-30):
   (`ShellCorona::load` in plasma-workspace), so no layout or look-and-feel package of our own is
   needed; scripts under the user's own data directory are skipped (`pendingUpdateScripts`).
   `apply-layers` rebuilds the icon caches after the overlays.
+- **Update scripts** (the same directory: the launcher icon, `taskview-instead-of-pager.js`,
+  `dolphin-pinned.js`): a widget's `currentConfigGroup` starts at its settings (libplasma's
+  `Applet::config()` is the applet's `Configuration` group), so main.xml's `General` is
+  `["General"]`; `["Configuration", "General"]` reads and writes a group nobody uses (a version of
+  these scripts did). A widget's `index` is its place in the panel's saved `AppletOrder`, which a
+  new profile does not have when the scripts run: -1, and setting an index then put Task View
+  first; the script saves the order the widgets came in first. `writeConfig` of a list takes a
+  JavaScript array (below).
+- **Panels on every screen** (`plasma-panels-all-screens`, its user unit): desktop scripting over
+  D-Bus. `writeConfig` hands the value to the running widget's settings schema (its live state)
+  and writes the entry; a list given as text became one item (the copy's task manager showed one
+  blank launcher), so each value goes as KConfig splits it (`readConfig(key, [])`): a list unless
+  it is exactly one item. Writing the entries behind the widget's back (`ConfigFile` of the
+  appletsrc, as `ShellCorona::clonePanelTo` copies them) does not reach the running widget, even
+  with `reloadConfig`, and the task manager then writes its running launchers back: Plasma's
+  defaults stayed on the copy, after a restart too. The trigger is udev's drm events (`udevadm
+  monitor` works unprivileged): libkscreen 6.8 runs its backend in process, with no D-Bus signal
+  to watch. Plasma saves a panel's view settings (thickness, floating) a few seconds after a
+  change: a restart of plasmashell right after a copy lost them (a test artifact). Tested with two
+  virtual outputs (`kwin_wayland --virtual --output-count 2`, the session below): the default
+  panel and dotfiles-plasma's, a second run copying nothing, a removed copy staying removed.
 - **Night light** (`etc/xdg/kwinrc`, `etc/xdg/knighttimerc`: system defaults, which a user's own
   files override key by key): Plasma 6.8 splits it in two. KWin's `[NightColor]` only turns it on
   (`Active`) and sets the temperatures; its default mode, `DarkLight`, follows the schedule of
@@ -572,7 +593,8 @@ KDE layer (`layers/desktop/kde`, the `t480-kde` image, since 2026-11-30):
   agent; *Reinicia…* calls `org.kde.LogoutPrompt` `promptReboot` (as the language KCM does).
   Breeze's `system-reboot` is the same arrows as `view-refresh`: the tray icon is
   `system-reboot-update` (Discover's offline updates).
-- **Task View** (`distro-builder.taskview`, a QML plasmoid; dotfiles-plasma's layout adds it):
+- **Task View** (`distro-builder.taskview`, a QML plasmoid; in place of the pager, an update
+  script above; dotfiles-plasma's layout adds it):
   - The button is a pinned app's size and hover: `Plasmoid.constraintHints: CanFillArea`, as the
     task manager (without it the panel adds margins around a compact applet: the icon came out a
     third smaller), the width and icon margins of the task frame's `normal` prefix

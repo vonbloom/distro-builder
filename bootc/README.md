@@ -240,12 +240,19 @@ hardware. What differs:
   tells when a new image did not boot (boot counting, above). Otherwise the icon is hidden. What
   sway's waybar indicator shows; nothing shows a newer userland image: run
   `userland-update --dry-run`.
-- *Visualització de tasques* (Task View) in the widget list: a panel button like Windows 11's, the
-  icon of the virtual desktops at the size of the pinned apps. The pointer on it brings up the
-  desktops in a row, each with the icons of its windows (a click goes to one, a cross closes it),
-  and *Nou escriptori* on the right adds one; a click opens Plasma's overview, with its own bar of
-  desktops. Plasma's default panel keeps its pager; the layout of `vonbloom/dotfiles-plasma` uses
-  this one.
+- Task View (*Visualització de tasques* in the widget list) in place of Plasma's pager: a panel
+  button like Windows 11's, the icon of the virtual desktops at the size of the pinned apps. The
+  pointer on it brings up the desktops in a row, each with the icons of its windows (a click goes
+  to one, a cross closes it), and *Nou escriptori* on the right adds one; a click opens Plasma's
+  overview, with its own bar of desktops. Swapped once for every user, new or not, where the
+  pager was (a Plasma update script); a panel can get the pager back from the widget list.
+- Dolphin pinned in the task manager, once for every user (an update script): Plasma's default
+  pins the default file manager, which a home from sway can have set to Thunar (the userland box).
+- The taskbar on every screen: a screen without a panel gets a copy of the first screen's panels,
+  widgets and settings included, at login and when it is plugged in
+  (`plasma-panels-all-screens.service`). Once per screen: a panel removed from a screen stays
+  removed (`~/.config/plasma-panels-all-screensrc` lists the screens done), and Plasma itself
+  brings a screen's panel back when the screen returns.
 - Night light from sunset to sunrise (4000 K at night), at the same place as sway's wlsunset:
   System Settings, *Llum nocturna*, changes it for a user.
 - Power: Plasma's own settings (powerdevil) handle the lid and idle, not swayidle; by default the

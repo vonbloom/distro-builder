@@ -1,0 +1,111 @@
+#!/usr/bin/bash
+# Plasma's panels on every screen, as Windows' taskbar (KDE layer): a screen without a panel gets a
+# copy of each panel of Plasma's first screen (0, the primary): its place and size, its widgets in
+# order and their settings. Once per screen: a panel the user removes from a screen stays removed
+# (the screens done are in ~/.config/plasma-panels-all-screensrc); a screen plugged again gets back
+# its panel from Plasma itself. Plasma only clones a panel by hand (Edit mode, Clone Panel), and creates
+# its default panel on the first screen only.
+# Usage: plasma-panels-all-screens          copy now
+#        plasma-panels-all-screens --watch  copy now and after every screen plugged or unplugged
+#                                           (udev's drm events), for plasma-panels-all-screens.service
+
+set -uo pipefail
+
+# Plasma's desktop scripting (org.kde.PlasmaShell.evaluateScript). A widget's config groups start
+# at its settings (libplasma's Applet::config(), the applet's "Configuration" group); the tray's
+# SystrayContainmentId names its own containment, which the copy must not share (ShellCorona::
+# clonePanelTo leaves it out too). writeConfig hands a value to the running widget's settings
+# schema and writes the entry: a list must go as a list, or the schema takes it as a single item
+# (the copy's task manager then showed one blank launcher). Settings written behind the widget's
+# back (as plain entries, ConfigFile) do not reach it: neither reloadConfig nor a later one changed
+# it, and the task manager writes its running launchers back (Plasma's defaults on the copy, even
+# after a restart). So each entry goes as KConfig splits it: as a list when that is not exactly one
+# item, else as text (a font or a colour with commas then reaches the running widget wrong, and
+# its entry right: fine after the next login)
+read -r -d '' SCRIPT <<'EOF'
+const SKIP = ["SystrayContainmentId", "PreloadWeight"];
+const PANEL = ["location", "height", "alignment", "lengthMode", "length", "minimumLength", "maximumLength",
+    "offset", "hiding", "floating", "floatingApplets", "opacity"];
+
+function copyConfig(from, to, path) {
+    from.currentConfigGroup = path;
+    const keys = from.configKeys;
+    const groups = from.configGroups;
+    for (const key of keys) {
+        if (!SKIP.includes(key)) {
+            from.currentConfigGroup = path;
+            to.currentConfigGroup = path;
+            const items = from.readConfig(key, []);
+            to.writeConfig(key, items.length === 1 ? from.readConfig(key) : items);
+        }
+    }
+    for (const group of groups) {
+        copyConfig(from, to, path.concat([group]));
+    }
+}
+
+function copyPanel(source, screen) {
+    const panel = new Panel;
+    panel.screen = screen;
+    for (const property of PANEL) {
+        try {
+            panel[property] = source[property];
+        } catch (error) {
+            print("cannot copy " + property + ": " + error + "\n");
+        }
+    }
+    const widgets = source.widgets().sort((a, b) => a.index - b.index);
+    for (const widget of widgets) {
+        copyConfig(widget, panel.addWidget(widget.type), []);
+    }
+}
+
+const record = ConfigFile("plasma-panels-all-screensrc", "Screens");
+const done = String(record.readEntry("done") || "").split(",").filter(id => id !== "");
+const sources = panels().filter(panel => panel.screen === 0);
+if (sources.length === 0) {
+    print("no panel on screen 0");
+} else {
+    for (let screen = 1; screen < screenCount; ++screen) {
+        if (done.includes(String(screen))) {
+            continue;
+        }
+        if (!panels().some(panel => panel.screen === screen)) {
+            for (const source of sources) {
+                copyPanel(source, screen);
+            }
+            print("copied to screen " + screen + "\n");
+        }
+        done.push(String(screen));
+    }
+    record.writeEntry("done", done.join(","));
+}
+EOF
+
+copy() {
+	local out
+	# plasmashell answers on D-Bus before its first panel is there: a few tries
+	for _ in {1..30}; do
+		if out=$(busctl --user call org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell evaluateScript s "$SCRIPT" 2>&1) &&
+			[[ $out != *"no panel on screen 0"* ]]; then
+			[[ $out == 's ""' ]] || echo "$out"
+			return 0
+		fi
+		sleep 2
+	done
+	echo "plasmashell did not answer, or has no panel on its first screen: $out" >&2
+	return 1
+}
+
+copy || exit
+[[ ${1:-} == --watch ]] || exit 0
+
+# A screen plugged or unplugged: drm "change" events, in bursts. KWin then enables the output and
+# Plasma adds the screen's desktop, a moment later: a copy after the burst, another a bit later
+udevadm monitor --udev --subsystem-match=drm | while read -r kind _; do
+	[[ $kind == UDEV ]] || continue
+	while read -r -t 3 _; do :; done
+	copy
+	sleep 10
+	copy
+done
