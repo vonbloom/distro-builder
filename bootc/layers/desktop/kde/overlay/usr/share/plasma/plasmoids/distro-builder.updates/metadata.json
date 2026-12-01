@@ -1,0 +1,17 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "KPlugin": {
+        "Category": "System Information",
+        "Description": "A new image of the system, which a reboot starts, or one that did not boot",
+        "Description[ca]": "Una imatge nova del sistema, que comença en reiniciar, o una que no ha arrencat",
+        "EnabledByDefault": true,
+        "Icon": "system-reboot-update",
+        "Id": "distro-builder.updates",
+        "License": "MIT",
+        "Name": "System updates",
+        "Name[ca]": "Actualitzacions del sistema",
+        "Version": "1"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0",
+    "X-Plasma-NotificationAreaCategory": "SystemServices"
+}

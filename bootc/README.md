@@ -234,9 +234,20 @@ hardware. What differs:
 - Plasma and SDDM speak the system's language (Catalan, `/etc/locale.conf`), unless a home from an
   older Plasma has `~/.config/plasma-localerc`, whose `[Formats]` `LANG` wins (the T480's, from
   2023, said `en_US.UTF-8`): change it in System Settings, *Region & Language*, or delete the file.
-- A notification tells when `bootc-update` has staged a new image (with its package changes) or a
-  new image did not boot (boot counting, above): what sway's waybar indicator shows. Nothing shows
-  a newer userland image: run `userland-update --dry-run`.
+- When `bootc-update` has staged a new image, an icon in the system tray says so (with its package
+  changes), and its popup reboots (Plasma's prompt) or looks for a newer image now (*Comprova ara*,
+  the password of a `wheel` user); a notification tells it once too. The same icon, a warning,
+  tells when a new image did not boot (boot counting, above). Otherwise the icon is hidden. What
+  sway's waybar indicator shows; nothing shows a newer userland image: run
+  `userland-update --dry-run`.
+- *Visualització de tasques* (Task View) in the widget list: a panel button like Windows 11's, the
+  icon of the virtual desktops at the size of the pinned apps. The pointer on it brings up the
+  desktops in a row, each with the icons of its windows (a click goes to one, a cross closes it),
+  and *Nou escriptori* on the right adds one; a click opens Plasma's overview, with its own bar of
+  desktops. Plasma's default panel keeps its pager; the layout of `vonbloom/dotfiles-plasma` uses
+  this one.
+- Night light from sunset to sunrise (4000 K at night), at the same place as sway's wlsunset:
+  System Settings, *Llum nocturna*, changes it for a user.
 - Power: Plasma's own settings (powerdevil) handle the lid and idle, not swayidle; by default the
   lid does nothing while an external monitor is connected.
 

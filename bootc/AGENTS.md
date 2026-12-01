@@ -527,9 +527,73 @@ KDE layer (`layers/desktop/kde`, the `t480-kde` image, since 2026-11-30):
   (`ShellCorona::load` in plasma-workspace), so no layout or look-and-feel package of our own is
   needed; scripts under the user's own data directory are skipped (`pendingUpdateScripts`).
   `apply-layers` rebuilds the icon caches after the overlays.
+- **Night light** (`etc/xdg/kwinrc`, `etc/xdg/knighttimerc`: system defaults, which a user's own
+  files override key by key): Plasma 6.8 splits it in two. KWin's `[NightColor]` only turns it on
+  (`Active`) and sets the temperatures; its default mode, `DarkLight`, follows the schedule of
+  `knighttimed` (package `knighttime`, settings in plasma-workspace's `nighttimesettings.kcfg`).
+  Its automatic location goes through Qt Positioning, whose only plugin that finds one here is
+  GeoClue's, and the image has no GeoClue: hence the fixed place (`Automatic=false`), the sway
+  layer's. Checked in a Plasma session (below): `org.kde.KWin.NightLight` enabled and running,
+  transitions starting at that place's sunset and ending at its sunrise.
+- **Trying Plasma without the T480** (2026-12-01): a session of the image in a container on the
+  build server, `kwin_wayland --virtual` with plasmashell inside (`--exit-with-session` script),
+  screenshots with `spectacle -b -n -f` (`KWIN_SCREENSHOT_NO_PERMISSION_CHECKS=1`) and the pointer
+  through KWin's `org_kde_kwin_fake_input` (`KWIN_WAYLAND_NO_PERMISSION_CHECKS=1`, a pywayland
+  client: `python-pywayland` and `plasma-wayland-protocols` installed in the container). KWin needs
+  a render device or its screenshot plugin crashes (`RenderDevice::eglContext()`), and the server
+  has none: `modprobe vgem` for the test (`rmmod` after), its `card0` passed as
+  `/dev/dri/renderD128` (dumb buffers are refused on render nodes) with `GBM_ALWAYS_SOFTWARE=1
+  LIBGL_ALWAYS_SOFTWARE=1`, `--cap-add SYS_NICE` (kwin_wayland's file capability). Nested in a
+  headless sway instead, KWin finds no render device either. In the session:
+  `dbus-update-activation-environment WAYLAND_DISPLAY ...` (as startplasma: without it
+  kactivitymanagerd fails and plasmashell creates no panel) and `QT_FORCE_STDERR_LOGGING=1` (Qt
+  logs to the journal otherwise). Blur is off with software rendering: popups look translucent.
+  Files of the checkout go over the published image's at the container's start (`cp -r` of the
+  layer's overlay to `/`), so a change is tried before any build; what an image would hold in
+  `/run` or on the ESP (`/run/bootc-update/staged`, a `+0-3` boot entry) is written by hand.
+- **Update state** (`bootc-update-status`): the sway indicator's (`arkdep-update-status`) logic
+  for KDE, as `key=value` lines (`state` staged, failed or none, `key`, `summary`, `body`), read by
+  the tray indicator and the notifications. The package count of a staged image needs the image's
+  list from the build server: fetched once per image and cached in `$XDG_RUNTIME_DIR` (the tray
+  runs the script every 5 minutes). Offline, `changed_packages` still prints 0 (awk on empty
+  input): only a count from a list that downloaded is used or cached.
 - **bootc-update-notify** (user, `graphical-session.target`, ordered after
-  `plasma-plasmashell.service`, the notification server): the sway indicator's
-  (`arkdep-update-status`) logic as notifications, once per key per session
-  (`$XDG_RUNTIME_DIR/bootc-update-notified`), since `bootc-update` rewrites its status every 4
-  hours. Its `.path` watches `/run/bootc-update/staged`. `bootc/test` checks the indicator only
-  when `arkdep-update-status` is in the image.
+  `plasma-plasmashell.service`, the notification server): the state as a notification, once per
+  key per session (`$XDG_RUNTIME_DIR/bootc-update-notified`), since `bootc-update` rewrites its
+  status every 4 hours. Its `.path` watches `/run/bootc-update/staged`. `bootc/test` checks the
+  indicator only when `arkdep-update-status` is in the image.
+- **Tray indicator** (`distro-builder.updates`, a QML plasmoid in `usr/share/plasma/plasmoids`):
+  the tray enables a plasmoid with `X-Plasma-NotificationAreaCategory` and `EnabledByDefault` for
+  every user, existing ones too, once (`knownItems` in the tray's config, `PlasmoidRegistry` in
+  plasma-workspace): a user who disables it keeps it disabled. `HiddenStatus` hides it, also from
+  the tray's overflow. The state comes from the plasma5support `executable` engine (QML cannot read
+  files: `XMLHttpRequest` on `file://` is off). *Comprova ara* runs `systemctl start
+  bootc-update.service`, which polkit lets a `wheel` user do with a password, asked by Plasma's
+  agent; *Reinicia…* calls `org.kde.LogoutPrompt` `promptReboot` (as the language KCM does).
+  Breeze's `system-reboot` is the same arrows as `view-refresh`: the tray icon is
+  `system-reboot-update` (Discover's offline updates).
+- **Task View** (`distro-builder.taskview`, a QML plasmoid; dotfiles-plasma's layout adds it):
+  - The button is a pinned app's size and hover: `Plasmoid.constraintHints: CanFillArea`, as the
+    task manager (without it the panel adds margins around a compact applet: the icon came out a
+    third smaller), the width and icon margins of the task frame's `normal` prefix
+    (`widgets/tasks`, `LayoutMetrics.preferredMaxWidth` with icons only) and its launcher hover
+    prefixes. The icon is `preferences-desktop-virtual` (System Settings' virtual desktops:
+    coloured, drawn at 32 px); Breeze's `virtual-desktops` is a monochrome 24 px action.
+  - The popup is one row (the new desktop's card on the right, as Windows'): the cards narrow down
+    to fit 90 % of the screen, and each shows as many app icons as fit.
+  - libtaskmanager's `VirtualDesktopInfo` has properties only in QML (no `requestActivate`,
+    `requestCreateDesktop`...), so the widget reads the desktops through it (and a `TasksModel`
+    per card, `filterByVirtualDesktop`) and changes them through KWin's D-Bus
+    (`/VirtualDesktopManager`: the `current` property, `createDesktop`, `removeDesktop`; the
+    overview is kglobalaccel's `invokeShortcut Overview` of the `kwin` component).
+  - `org.kde.plasma.workspace.dbus`: the `signature` of a call is all its arguments as one struct,
+    `"(ssv)"`, not `"ssv"`. Without the parentheses the arguments are dropped and the service
+    answers "No such method ... (signature '')" (the first version). The plasmoids warn in the
+    journal when a call fails.
+  - The popup opens on hover (300 ms) and closes 400 ms after the pointer has left both the button
+    and the popup (the popup's `HoverHandler`, read through `fullRepresentationItem`). Qt clears
+    the hover of a window it hides (`handleWindowHidden`), so a closed popup never stays hovered.
+  - Tested with a real pointer (above): hover, stay, leave, a click on the button, on a card, on
+    the cross and on *Nou escriptori*. A centred taskbar moves the widget when the number of tasks
+    changes. The tray indicator too: hidden, staged (icon, notification, popup, the reboot prompt),
+    failed.

@@ -1,0 +1,8 @@
+# System defaults of knighttimed, Plasma's sunset and sunrise (the night light, KWin): a fixed
+# place, the same as the sway layer's darkman and wlsunset. Its automatic location needs GeoClue,
+# which the image does not have (Qt Positioning's only plugin that finds one). System Settings,
+# Night Light, writes a user's own ~/.config/knighttimerc
+[Location]
+Automatic=false
+Latitude=41.6
+Longitude=2.35

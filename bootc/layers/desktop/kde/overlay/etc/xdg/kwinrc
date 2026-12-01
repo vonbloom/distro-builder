@@ -1,0 +1,7 @@
+# System defaults of KWin (a user's own ~/.config/kwinrc wins, key by key; System Settings writes
+# there).
+# Night light from sunset to sunrise: the default mode (DarkLight) follows knighttimed's schedule,
+# at the place of /etc/xdg/knighttimerc. 4000 K at night, as the sway layer's wlsunset
+[NightColor]
+Active=true
+NightTemperature=4000

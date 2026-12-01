@@ -1,0 +1,15 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "KPlugin": {
+        "Category": "Windows and Tasks",
+        "Description": "The current virtual desktop; the pointer over it shows them all, as Windows 11's Task View button",
+        "Description[ca]": "L'escriptori virtual actual; amb el ratolí a sobre els mostra tots, com el botó Visualització de tasques del Windows 11",
+        "Icon": "virtual-desktops",
+        "Id": "distro-builder.taskview",
+        "License": "MIT",
+        "Name": "Task View",
+        "Name[ca]": "Visualització de tasques",
+        "Version": "1"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0"
+}

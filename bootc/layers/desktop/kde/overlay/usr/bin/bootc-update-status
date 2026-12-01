@@ -1,0 +1,60 @@
+#!/usr/bin/bash
+# The state of the bootc updates for the KDE layer: its tray indicator (the distro-builder.updates
+# plasmoid) and its notifications (bootc-update-notify). On sway the waybar indicator,
+# arkdep-update-status, shows the same. Prints key=value lines:
+#   state=staged   the image bootc-update staged (/run/bootc-update/staged): a reboot starts it
+#   state=failed   else, an image that did not boot (its boot entry has no tries left:
+#                  bootc-boot-count); systemd-boot went back to the running one
+#   state=none     neither
+# and, unless none, key= (the same for the same image), summary= and body= (Catalan, for the
+# user). The package changes of a staged image come from its package list on the build server,
+# fetched once per image (cached in $XDG_RUNTIME_DIR).
+
+set -uo pipefail
+
+STATUS=/run/bootc-update/staged
+CACHE=${XDG_RUNTIME_DIR:-/tmp}/bootc-update-changes
+
+recipe='' version='' pkgs=''
+eval "$(grep -E '^(recipe|version|pkgs)=[A-Za-z0-9:/._-]*$' "$STATUS" 2>/dev/null)"
+failed=''
+for entry in /boot/loader/entries/*+0.conf /boot/loader/entries/*+0-*.conf; do
+	[[ -f $entry ]] && failed=$(sed -n 's/^title //p' "$entry")
+done
+
+# Packages of the list at URL $1 that are new or have another version than installed
+changed_packages() {
+	curl -sf --max-time 10 "$1" | awk '
+		NR == FNR { installed[$1] = $2; next }
+		!($1 in installed) || installed[$1] != $2 { n++ }
+		END { print n + 0 }' <(pacman -Q) -
+}
+
+if [[ -n $recipe ]]; then
+	changes=''
+	if [[ -n $pkgs ]]; then
+		cached='' n=''
+		[[ -f $CACHE ]] && read -r cached n <"$CACHE"
+		if [[ $cached != "$pkgs" ]]; then
+			# Offline (curl fails) awk still prints 0: no count then, and nothing cached
+			n=''
+			if count=$(changed_packages "$pkgs"); then
+				n=$count
+				echo "$pkgs $n" >"$CACHE"
+			fi
+		fi
+		[[ -n $n ]] && changes=" ($n paquets nous o actualitzats)"
+	fi
+	echo "state=staged"
+	echo "key=staged $recipe $version"
+	echo "summary=Imatge nova preparada"
+	echo "body=$recipe $version$changes: comença en reiniciar."
+elif [[ -n $failed ]]; then
+	running=$(. /usr/lib/os-release && echo "$PRETTY_NAME")
+	echo "state=failed"
+	echo "key=failed $failed"
+	echo "summary=La imatge nova no ha arrencat"
+	echo "body=$failed ha fallat tres arrencades i funciona $running. La substituirà una imatge més nova."
+else
+	echo "state=none"
+fi

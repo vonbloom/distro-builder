@@ -1,6 +1,7 @@
 #!/usr/bin/bash
 # Stage the newest image of the booted tag (bootc upgrade: started on the next boot) and record it
-# in /run/bootc-update/staged for the waybar indicator (custom/arkdep, arkdep-update-status).
+# in /run/bootc-update/staged for the indicators: waybar's (custom/arkdep, arkdep-update-status),
+# KDE's tray and notifications (bootc-update-status).
 # Run by bootc-update.timer; by hand: sudo bootc-update (with progress) or the indicator's click.
 
 set -euo pipefail
