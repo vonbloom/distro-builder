@@ -1,0 +1,7 @@
+# System defaults of Plasma's global settings (a user's own ~/.config/kdeglobals wins key by key).
+# The global theme follows the day: Breeze from sunrise, Breeze Dark from sunset (Plasma's
+# "Automatic", System Settings, Global Theme), at knighttimed's place and times, the night light's
+# (knighttimerc). kded's lookandfeelautoswitcher switches once the user has been idle 5 minutes;
+# a login starts with the right one
+[KDE]
+AutomaticLookAndFeel=true

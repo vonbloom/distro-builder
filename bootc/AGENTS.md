@@ -547,7 +547,12 @@ KDE layer (`layers/desktop/kde`, the `t480-kde` image, since 2026-11-30):
   it is exactly one item. `configKeys` and `configGroups` are references (Qt 6 reads a list
   property again at every access): entering the first group ended the loop over the others
   (anubis: `ConfigDialog`, first once the widget's settings were opened, and its `General` with
-  Kickoff's icon and the launchers left out); the script copies them to arrays first. Writing the entries behind the widget's back (`ConfigFile` of the
+  Kickoff's icon and the launchers left out); the script copies them to arrays first. At a
+  login the first copy waits 5 seconds once the first screen has a panel: plasmashell runs its
+  update scripts as it starts, and a widget removed by one (the pager) stays listed until its
+  `deleteLater`, while `destroy()` has already deleted its config group, `transient` mark
+  included, so a script cannot tell it apart. A copy at once took the pager along (munsa's first
+  login on the T480: both selectors on the second screen). Writing the entries behind the widget's back (`ConfigFile` of the
   appletsrc, as `ShellCorona::clonePanelTo` copies them) does not reach the running widget, even
   with `reloadConfig`, and the task manager then writes its running launchers back: Plasma's
   defaults stayed on the copy, after a restart too. The trigger is udev's drm events (`udevadm
@@ -575,11 +580,25 @@ KDE layer (`layers/desktop/kde`, the `t480-kde` image, since 2026-11-30):
   `~/.config/kdedefaults/ksplashrc`, which it puts before `/etc/xdg` in `XDG_CONFIG_DIRS`; applying
   a global theme does the same. A plain system default lost to it (`kreadconfig6` in the image,
   2026-12-01); immutable (Kiosk), it beats that file and the user's own.
+- **faillock** (`etc/security/faillock.conf`, `deny = 10`, over the pam package's commented
+  defaults): Plasma's lock screen authenticates as the user through the `kde` PAM service
+  (`/usr/lib/pam.d/kde`, system-local-login, with pam_faillock). With Arch's `deny = 3`, one
+  wrong password and two failures in the same second (a double Enter) locked the T480 for 10
+  minutes; tries while locked run pam_unix too and count again. The lock screen says nothing of
+  the lockout: `faillock --user <user>` shows it, as the user over SSH.
 - **User units and `graphical-session.target`**: the target is ordered after the units it wants
   (`WantedBy=`), so a unit it wants must not be `After=` it; a `.path` is also ordered before its
   service. `bootc-update-notify.path` had `After=graphical-session.target`: an ordering cycle, and
   systemd dropped `bootc-update-notify.service` at every login (in the user manager's journal
   only; `bootc/test` ignores user managers).
+- **Automatic light and dark theme** (`etc/xdg/kdeglobals`, `[KDE] AutomaticLookAndFeel=true`,
+  `lookandfeelsettings.kcfg`): kded's `lookandfeelautoswitcher` takes the schedule from
+  KNightTime (`knighttimed`, the night light's place below) and applies Breeze or Breeze Dark,
+  appearance only (the layout stays), on idle (`AutomaticLookAndFeelOnIdle`, 5 minutes); startplasma
+  picks the theme of the moment at login from its saved state. Only users who had switched it on
+  had it (the T480's roger; a new user, munsa, stayed on Breeze at night, 2026-12-01). A user's
+  `LookAndFeelPackage` (dotfiles-plasma's) still sets the first desktop's layout; the switch then
+  replaces only its appearance, Breeze's anyway.
 - **Night light** (`etc/xdg/kwinrc`, `etc/xdg/knighttimerc`: system defaults, which a user's own
   files override key by key): Plasma 6.8 splits it in two. KWin's `[NightColor]` only turns it on
   (`Active`) and sets the temperatures; its default mode, `DarkLight`, follows the schedule of
@@ -623,8 +642,10 @@ KDE layer (`layers/desktop/kde`, the `t480-kde` image, since 2026-11-30):
   files: `XMLHttpRequest` on `file://` is off). *Comprova ara* runs `systemctl start
   bootc-update.service`, which polkit lets a `wheel` user do with a password, asked by Plasma's
   agent; *Reinicia…* calls `org.kde.LogoutPrompt` `promptReboot` (as the language KCM does).
-  Breeze's `system-reboot` is the same arrows as `view-refresh`: the tray icon is
-  `system-reboot-update` (Discover's offline updates).
+  Breeze's `system-reboot` is the same arrows as `view-refresh`: the tray icon is our own
+  `distro-builder-reboot-pending` (hicolor, `status`), Breeze's `system-reboot-update` with a dot
+  instead of its arrow, `ColorScheme-Text` and `ColorScheme-Highlight` classes so Plasma recolours
+  it (theme and accent colour).
 - **Task View** (`distro-builder.taskview`, a QML plasmoid; in place of the pager, an update
   script above; dotfiles-plasma's layout adds it):
   - The button is a pinned app's size and hover: `Plasmoid.constraintHints: CanFillArea`, as the

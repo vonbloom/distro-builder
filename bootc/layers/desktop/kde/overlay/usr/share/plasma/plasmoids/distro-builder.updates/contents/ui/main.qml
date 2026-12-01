@@ -32,8 +32,8 @@ PlasmoidItem {
     property bool checkFailed: false
 
     Plasmoid.status: updateState === "none" ? PlasmaCore.Types.HiddenStatus : PlasmaCore.Types.ActiveStatus
-    // KDE's "restart to install updates" icon (Discover's offline updates)
-    Plasmoid.icon: updateState === "failed" ? "dialog-warning" : "system-reboot-update"
+    // Breeze's reboot arrows with a dot in the accent colour (hicolor, KDE layer)
+    Plasmoid.icon: updateState === "failed" ? "dialog-warning" : "distro-builder-reboot-pending"
     toolTipMainText: summary
     toolTipSubText: body
 

@@ -5,7 +5,7 @@
         "Description": "A new image of the system, which a reboot starts, or one that did not boot",
         "Description[ca]": "Una imatge nova del sistema, que comença en reiniciar, o una que no ha arrencat",
         "EnabledByDefault": true,
-        "Icon": "system-reboot-update",
+        "Icon": "distro-builder-reboot-pending",
         "Id": "distro-builder.updates",
         "License": "MIT",
         "Name": "System updates",

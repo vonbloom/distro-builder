@@ -234,8 +234,8 @@ hardware. What differs:
 - Plasma and SDDM speak the system's language (Catalan, `/etc/locale.conf`), unless a home from an
   older Plasma has `~/.config/plasma-localerc`, whose `[Formats]` `LANG` wins (the T480's, from
   2023, said `en_US.UTF-8`): change it in System Settings, *Region & Language*, or delete the file.
-- When `bootc-update` has staged a new image, an icon in the system tray says so (with its package
-  changes), and its popup reboots (Plasma's prompt) or looks for a newer image now (*Comprova ara*,
+- When `bootc-update` has staged a new image, an icon in the system tray says so (the reboot arrows
+  with a dot in the accent colour; its tooltip has the package changes), and its popup reboots (Plasma's prompt) or looks for a newer image now (*Comprova ara*,
   the password of a `wheel` user); a notification tells it once too. The same icon, a warning,
   tells when a new image did not boot (boot counting, above). Otherwise the icon is hidden. What
   sway's waybar indicator shows; nothing shows a newer userland image: run
@@ -257,6 +257,11 @@ hardware. What differs:
   (`/usr/share/wallpapers`) and the user's own (`~/.local/share/wallpapers`, subfolders included).
   Set once for every user on the desktops that had a single picture (an update script); a desktop
   can get another wallpaper from its context menu.
+- The account locks for 10 minutes after 10 wrong passwords in a row (Arch's default: 3), at the
+  lock screen as anywhere; Plasma's lock screen only says that unlocking failed.
+- The global theme follows the day: Breeze by day, Breeze Dark from sunset (Plasma's *Automàtic*,
+  for every user unless they pick a theme), at the night light's times; it switches when the user
+  has been idle for 5 minutes.
 - Night light from sunset to sunrise (4000 K at night), at the same place as sway's wlsunset:
   System Settings, *Llum nocturna*, changes it for a user.
 - Power: Plasma's own settings (powerdevil) handle the lid and idle, not swayidle. On AC power (the
