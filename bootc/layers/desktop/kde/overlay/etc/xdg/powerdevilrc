@@ -1,0 +1,9 @@
+# System defaults of PowerDevil, Plasma's power management (a user's own ~/.config/powerdevilrc,
+# which System Settings writes, wins key by key). On AC power, the dock or a charger, the laptop
+# never suspends by itself: not when idle, nothing when the lid closes (0: no action), as the sway
+# layer's logind.conf. PowerDevil's own defaults suspend after 15 idle minutes on AC too, and on
+# the lid unless an external monitor is connected, which a monitor turned off may not be. On
+# battery, its defaults (suspend when idle and on the lid)
+[AC][SuspendAndShutdown]
+AutoSuspendAction=0
+LidAction=0

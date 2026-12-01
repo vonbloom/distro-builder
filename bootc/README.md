@@ -255,8 +255,12 @@ hardware. What differs:
   brings a screen's panel back when the screen returns.
 - Night light from sunset to sunrise (4000 K at night), at the same place as sway's wlsunset:
   System Settings, *Llum nocturna*, changes it for a user.
-- Power: Plasma's own settings (powerdevil) handle the lid and idle, not swayidle; by default the
-  lid does nothing while an external monitor is connected.
+- Power: Plasma's own settings (powerdevil) handle the lid and idle, not swayidle. On AC power (the
+  dock or a charger) the laptop never suspends by itself, idle or with the lid closed, as on sway;
+  on battery, Plasma's defaults (suspend after 10 idle minutes, and when the lid closes). System
+  Settings, *Gestió d'energia*, changes it for a user.
+- Between the login screen and the desktop the screen goes black, not back to the firmware's logo
+  (`fbcon=nodefer`, below in `AGENTS.md`).
 
 Building: `sudo systemctl start build-bootc@t480-kde` on the server, or the status page; weekly
 once in `BOOTC_RECIPES` of `install`. Installing: `/root/install --host t480-kde ...` (the model

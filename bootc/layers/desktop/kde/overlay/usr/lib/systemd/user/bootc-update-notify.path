@@ -1,7 +1,8 @@
 [Unit]
 Description=Notify a bootc update when bootc-update writes its status
+# No After=graphical-session.target: the target is ordered after what it wants, the path before
+# its service, and the service was dropped at every login ("ordering cycle", until 2026-12-01)
 PartOf=graphical-session.target
-After=graphical-session.target
 
 [Path]
 PathChanged=/run/bootc-update/staged

@@ -539,7 +539,10 @@ KDE layer (`layers/desktop/kde`, the `t480-kde` image, since 2026-11-30):
   D-Bus. `writeConfig` hands the value to the running widget's settings schema (its live state)
   and writes the entry; a list given as text became one item (the copy's task manager showed one
   blank launcher), so each value goes as KConfig splits it (`readConfig(key, [])`): a list unless
-  it is exactly one item. Writing the entries behind the widget's back (`ConfigFile` of the
+  it is exactly one item. `configKeys` and `configGroups` are references (Qt 6 reads a list
+  property again at every access): entering the first group ended the loop over the others
+  (anubis: `ConfigDialog`, first once the widget's settings were opened, and its `General` with
+  Kickoff's icon and the launchers left out); the script copies them to arrays first. Writing the entries behind the widget's back (`ConfigFile` of the
   appletsrc, as `ShellCorona::clonePanelTo` copies them) does not reach the running widget, even
   with `reloadConfig`, and the task manager then writes its running launchers back: Plasma's
   defaults stayed on the copy, after a restart too. The trigger is udev's drm events (`udevadm
@@ -548,6 +551,24 @@ KDE layer (`layers/desktop/kde`, the `t480-kde` image, since 2026-11-30):
   change: a restart of plasmashell right after a copy lost them (a test artifact). Tested with two
   virtual outputs (`kwin_wayland --virtual --output-count 2`, the session below): the default
   panel and dotfiles-plasma's, a second run copying nothing, a removed copy staying removed.
+- **Power** (`etc/xdg/powerdevilrc`, system defaults under a user's own file): `[AC]
+  [SuspendAndShutdown]` `AutoSuspendAction=0`, `LidAction=0` (no action; PowerDevil's
+  `PowerButtonAction` values). PowerDevil 6.8's own defaults (`powerdevilsettingsdefaults.cpp`)
+  suspend after 15 idle minutes on AC too, and on the lid unless an external monitor is connected
+  (`InhibitLidActionWhenExternalMonitorPresent`), which a monitor turned off may not be. In a Plasma
+  session PowerDevil holds logind's lid inhibitor: the base layer's `logind.conf` only acts at the
+  login screen.
+- **`fbcon=nodefer`** (`usr/lib/bootc/kargs.d/20-kde.toml`): with fbcon's deferred takeover (Arch's
+  kernels) and `quiet`, the console never draws on the framebuffer, which keeps the firmware's
+  picture; KMS shows it whenever no compositor holds the screen, between SDDM's KWin and the
+  session's after the login (Lenovo's logo on the T480; Plymouth's `bgrt` theme draws Arch's logo
+  there, the firmware's being invalid). bootc applies `kargs.d` changes on updates too
+  (`compute_new_kargs` with the booted root's, `bootc_composefs/boot.rs`).
+- **User units and `graphical-session.target`**: the target is ordered after the units it wants
+  (`WantedBy=`), so a unit it wants must not be `After=` it; a `.path` is also ordered before its
+  service. `bootc-update-notify.path` had `After=graphical-session.target`: an ordering cycle, and
+  systemd dropped `bootc-update-notify.service` at every login (in the user manager's journal
+  only; `bootc/test` ignores user managers).
 - **Night light** (`etc/xdg/kwinrc`, `etc/xdg/knighttimerc`: system defaults, which a user's own
   files override key by key): Plasma 6.8 splits it in two. KWin's `[NightColor]` only turns it on
   (`Active`) and sets the temperatures; its default mode, `DarkLight`, follows the schedule of

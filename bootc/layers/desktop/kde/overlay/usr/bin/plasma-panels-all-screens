@@ -27,10 +27,13 @@ const SKIP = ["SystrayContainmentId", "PreloadWeight"];
 const PANEL = ["location", "height", "alignment", "lengthMode", "length", "minimumLength", "maximumLength",
     "offset", "hiding", "floating", "floatingApplets", "opacity"];
 
+// configKeys and configGroups are read again at every access (Qt 6 exposes a list property as a
+// reference to it): copies, or entering the first group ends the loop over the others (anubis:
+// ConfigDialog first, its General with Kickoff's icon and the launchers left out)
 function copyConfig(from, to, path) {
     from.currentConfigGroup = path;
-    const keys = from.configKeys;
-    const groups = from.configGroups;
+    const keys = Array.from(from.configKeys);
+    const groups = Array.from(from.configGroups);
     for (const key of keys) {
         if (!SKIP.includes(key)) {
             from.currentConfigGroup = path;

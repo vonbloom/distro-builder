@@ -1,0 +1,6 @@
+# The console takes the framebuffer at boot (fbcon=nodefer). Deferred, as Arch's kernels have it,
+# it never draws there with "quiet", and the firmware's picture (Lenovo's logo) stays in it: KMS
+# shows that whenever no compositor holds the screen, from SDDM's to the session's KWin after the
+# login (the T480, 2026-12-01). Black instead. Plymouth draws its own logo either way. bootc applies
+# a change here on the next update (compute_new_kargs), not only at the install
+kargs = ["fbcon=nodefer"]
