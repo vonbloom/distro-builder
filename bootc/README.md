@@ -259,8 +259,9 @@ hardware. What differs:
   dock or a charger) the laptop never suspends by itself, idle or with the lid closed, as on sway;
   on battery, Plasma's defaults (suspend after 10 idle minutes, and when the lid closes). System
   Settings, *Gestió d'energia*, changes it for a user.
-- Between the login screen and the desktop the screen goes black, not back to the firmware's logo
-  (`fbcon=nodefer`, below in `AGENTS.md`).
+- Between the login screen and the desktop the screen stays black: no splash screen (Plasma's logo;
+  locked, System Settings cannot bring it back) and not the firmware's logo again (`fbcon=nodefer`,
+  `AGENTS.md`).
 
 Building: `sudo systemctl start build-bootc@t480-kde` on the server, or the status page; weekly
 once in `BOOTC_RECIPES` of `install`. Installing: `/root/install --host t480-kde ...` (the model

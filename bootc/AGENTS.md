@@ -564,6 +564,12 @@ KDE layer (`layers/desktop/kde`, the `t480-kde` image, since 2026-11-30):
   session's after the login (Lenovo's logo on the T480; Plymouth's `bgrt` theme draws Arch's logo
   there, the firmware's being invalid). bootc applies `kargs.d` changes on updates too
   (`compute_new_kargs` with the booted root's, `bootc_composefs/boot.rs`).
+- **No splash** (`etc/xdg/ksplashrc`, `Engine[$i]=none`): startplasma starts `ksplashqml` unless
+  `ksplashrc`'s `Engine` says otherwise, and at every login whose global theme changed (the first
+  one too: `~/.config/kdedefaults/package`) it writes `Engine=KSplashQML` to
+  `~/.config/kdedefaults/ksplashrc`, which it puts before `/etc/xdg` in `XDG_CONFIG_DIRS`; applying
+  a global theme does the same. A plain system default lost to it (`kreadconfig6` in the image,
+  2026-12-01); immutable (Kiosk), it beats that file and the user's own.
 - **User units and `graphical-session.target`**: the target is ordered after the units it wants
   (`WantedBy=`), so a unit it wants must not be `After=` it; a `.path` is also ordered before its
   service. `bootc-update-notify.path` had `After=graphical-session.target`: an ordering cycle, and

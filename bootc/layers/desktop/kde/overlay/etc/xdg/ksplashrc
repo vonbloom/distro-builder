@@ -1,0 +1,7 @@
+# No splash screen (KSplash, Plasma's logo while the session starts) between the login and the
+# desktop. Engine is immutable ([$i], KDE's Kiosk): at every login whose global theme changed, the
+# first one too, startplasma writes Engine=KSplashQML to ~/.config/kdedefaults/ksplashrc, which
+# comes before /etc/xdg in XDG_CONFIG_DIRS; so does applying a global theme. System Settings'
+# Splash Screen page then changes nothing
+[KSplash]
+Engine[$i]=none
