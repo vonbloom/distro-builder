@@ -1,32 +1,46 @@
 #!/bin/sh
-REPO="vonbloom/dotfiles.git"
-REPO_URL="https://github.com/$REPO"
-DOT_DIR="$HOME/.dotfiles"
+# Usage: deploy-userland [--dotfiles]
+# A user's first-login setup, in two user units that run whenever the user manager starts (the
+# first session after boot, SSH too); what is done already is skipped:
+# --dotfiles (deploy-dotfiles.service): bootc/install --dotfiles cloned the user's dotfiles into
+#   ~/.dotfiles and left a mark (dotfiles-pending); their ./install runs once, as the user. A
+#   failed install keeps the mark and runs again at the next login. Plasma's shell waits for it
+#   (KDE layer), so the first session starts with the dotfiles' settings.
+# Without it (deploy-userland.service, after the dotfiles): the userland boxes, for a user whose
+#   ~/.config/userland.conf names a userland image (IMAGE=, for the dotfiles to provide): created
+#   when missing, replaced later by userland-update when the user chooses (it stops the apps
+#   running in them). A user without it gets no boxes. A new box installs nothing on its first
+#   start (the image has distrobox's dependencies), so it can no longer be left half set up by a
+#   session that ends meanwhile.
 
-if test ! -d "$DOT_DIR"; then
-    echo "Cloning dotfiles..."
-    git clone "$REPO_URL" "$DOT_DIR"
-    cd "$DOT_DIR" || exit 1
-    # Pulls stay on HTTPS (a public repo: no key, also in SSH sessions without the agent);
-    # pushes go over SSH with the key
-    git remote set-url --push origin git@github.com:"$REPO"
-    [ -f install ] && ./install
+if [ "$1" = --dotfiles ]; then
+    PENDING=${XDG_STATE_HOME:-$HOME/.local/state}/deploy-userland/dotfiles-pending
+    [ -e "$PENDING" ] || exit 0
+    # The user directories (Documents, Baixades...) in the session's language first: the dotfiles
+    # may put things in them
+    xdg-user-dirs-update
+    echo "Installing the dotfiles..."
+    cd "$HOME/.dotfiles" || exit 1
+    if [ -x install ] && ! ./install; then
+        echo "The dotfiles' install failed: it runs again at the next login" >&2
+        exit 1
+    fi
+    rm -f "$PENDING"
+    exit 0
 fi
 
-xdg-user-dirs-update
-
-# The boxes come from the userland image (distro-builder userland/): created here the first time,
-# replaced later by userland-update when the user chooses (it stops the apps running in them). A
-# new box installs nothing on its first start (the image has distrobox's dependencies), so it can
-# no longer be left half set up by a session that ends meanwhile
+image=$(sed -n 's/^IMAGE=//p' "${XDG_CONFIG_HOME:-$HOME/.config}/userland.conf" 2>/dev/null | tail -n 1)
+if [ -z "$image" ]; then
+    echo "No userland image in ~/.config/userland.conf: no boxes for this user"
+    exit 0
+fi
 if podman container exists userland; then
     echo "The userland box exists: userland-update replaces it with a newer image"
-else
-    echo "Creating the distroboxes from the userland image..."
-    userland-update --yes || exit 1
+    exit 0
 fi
-
-# No notification daemon outside sway (a console or SSH login): not a failure
+echo "Creating the distroboxes from the userland image $image..."
+userland-update --yes || exit 1
+# No notification daemon outside a desktop (a console or SSH login): not a failure
 if command -v notify-send >/dev/null; then
-    notify-send -t 3000 -i distropix "Sistema a punt" "Dotfiles i contenidors Distrobox configurats correctament." || true
+    notify-send -t 3000 -i distropix "Sistema a punt" "Contenidors Distrobox configurats correctament." || true
 fi

@@ -47,9 +47,13 @@ that image (the D-Bus services are still brought in line with it), asks before r
 running box (the apps opened from it close; `--yes` skips the question), and `--dry-run` only
 shows what it would do.
 `userland-update <server>:5000/userland:<date>` goes back to an older image (the registry keeps
-four). On a new machine `deploy-userland` runs it at the first login. The host images trust the
-registry and require its signature (the base layer `bootc/layers/base`, the generic overlay of
-`image/arkdep-build.d/depends` on arkdep).
+four). The boxes are each user's: on the bootc images, `deploy-userland` runs it at the first
+login only for a user whose `~/.config/userland.conf` names the image (`IMAGE=userland`, in the
+dotfiles), and `userland-update` pulls the image named there; a user without it gets no boxes (the
+arkdep images always use `userland`). A user who wanted other packages would get another image
+built here, under a name of its own (`IMAGE=<name>`), not a tag: the tags are this image's
+versions. The host images trust the registry and require its signature (the base layer
+`bootc/layers/base`, the generic overlay of `image/arkdep-build.d/depends` on arkdep).
 
 `playground` is left alone by an update, so the experiments in it stay (it says when it runs an
 older image than userland). `userland-update --playground` moves it to the image userland runs and

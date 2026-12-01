@@ -111,7 +111,9 @@
   `apply-layers` applies each layer, then the host directory: `pacman -S --needed` of its
   `packages.list` (one transaction per layer: `linux-cachyos` and `dracut` must stay in the same
   one, dracut provides the kernel's initramfs dependency), then its `overlay/` (below). Then the
-  sigstore key from `keys/`, `preset-all` (system and `--global`), `locale-gen`, `pacman -Scc`.
+  sigstore key from `keys/`, `preset-all` (system and `--global`), `locale-gen`, the icon caches
+  (`gtk-update-icon-cache` of every theme that has one: an overlay's icon is missing from the
+  cache the packages' hook made), `pacman -Scc`.
   The build argument and the unit instance keep the name `RECIPE` (`build-bootc@<host>`, the
   registry repository). A file that a later layer's package also ships must not be in an earlier
   layer's overlay (pacman: "exists in filesystem"). The bootc adjustments made in the files copied
@@ -276,6 +278,15 @@ the scripts in `/usr/local/bin` there): a fix the P14s needs while it runs arkde
 
 Base layer (`layers/base`):
 
+- **`locale.conf`** is read by systemd as an environment file (PID 1, `systemd-localed`, the user
+  managers): plain `KEY=value` lines. With `export` in front (copied from the arkdep recipe) no
+  line was an assignment: `LANG` fell back to `C.UTF-8` and `localectl` showed no locale, Plasma
+  and SDDM in English (2026-11-30; on sway the shell's own `LANG` hid it). `bootc/test` checks
+  `localectl`. The locales themselves were missing too: every image had only `en_US`, because the
+  Arch image installs glibc without its locale sources (its own `NoExtract`) and `-Syu` keeps that
+  copy while it is current, so `locale-gen` found no `ca_ES` or `es_ES`, said so in the build log
+  and exited 0. The Containerfile installs glibc again (as `userland/Containerfile` does), and
+  `apply-layers` fails when a locale of `locale.gen` is not in `locale -a`.
 - **NoExtract and hardlinks**: pacman cannot create a hardlink whose target was excluded. This broke
   `glibc-locales` (shared `LC_*` files). Locales are now generated with `locale-gen` from
   the overlay's `etc/locale.gen`; do not reintroduce `glibc-locales`.
@@ -361,6 +372,26 @@ Workstation module:
   was assembled from the dotfiles' `default.ini` and installed hundreds of packages on its first
   start; a session that ended meanwhile left it half set up (bootc T480 rehearsal, 2026-10-08),
   which a box from the image (nothing to install, `/.containersetupdone` in it) cannot be.
+- **Per user** (since 2026-12-01): until then `deploy-userland` cloned `vonbloom/dotfiles` and
+  created the boxes for every user of an image. Now the image names no one: `bootc/install
+  --dotfiles` clones the dotfiles and leaves `~/.local/state/deploy-userland/dotfiles-pending`,
+  and `deploy-dotfiles.service` (`deploy-userland --dotfiles`) runs their `./install` and removes
+  the mark; the boxes (`deploy-userland.service`, after it) need `~/.config/userland.conf`
+  (`IMAGE=`), which `userland-update` also reads for its default image. Cloned at install time:
+  the first boot of a KDE image has no network until Wi-Fi is joined in the applet
+  (NetworkManager does not read iwd's networks). The login does not wait for either unit: a user
+  manager reports ready at `basic.target` (`manager_send_ready_on_basic_target` in systemd), and
+  `default.target` comes later, in parallel with the session. So the KDE layer orders
+  `plasma-plasmashell.service` after `deploy-dotfiles` (a drop-in): a look-and-feel the dotfiles
+  set is there when the shell creates the first desktop. KWin starts before any unit of the
+  session (`startplasma-wayland` runs it): dotfiles that change `kwinrc` must ask it to
+  reconfigure. Not before `basic.target` instead: the hooks of `vonbloom/dotfiles` run
+  `systemctl --user enable --now` (whose start job would wait for `basic.target`, a deadlock) and
+  `gsettings` (D-Bus). In `userland-update` (`set -euo pipefail`) the file is read only when it
+  exists: a `sed` of a missing file in a pipeline ended the script with no message.
+- **`/etc/fonts/local.conf`** is this module's (the sway layer's until 2026-12-01): the userland
+  image's manifest bind-mounts it into the boxes, and crun refuses to start a box whose bind
+  source is missing ("cannot stat `/etc/fonts/local.conf`", the first `t480-kde` image).
 - **Podman storage** (`podman-cleanup.timer`, user, monthly; in the sway layer until 2026-11-30):
   removes images unused by any container for 30 days and old VS Code server versions in the dev
   containers' shared `vscode` volume (VS Code adds one per update and never removes them: 10
@@ -396,8 +427,11 @@ Flatpak module (`layers/modules/flatpak`, since 2026-11-30):
 - Timers, not `network-online.target`: nothing waits for the network at boot (base layer), and
   with NetworkManager (KDE layer) `NetworkManager-wait-online` would fail every boot away from a
   network, a failed unit that boot counting reads as a failed update. `flatpak-preinstall`
-  ignores its failures (`-`, it runs 2 minutes after boot, retried hourly); `flatpak-update` runs
+  ignores its failures (`-`, it runs 2 minutes after boot, then every 15); `flatpak-update` runs
   15 minutes after boot and then daily, without `Persistent=` (a missed run would start at boot).
+  Offline, `flatpak preinstall` may also just say "Nothing to do" and succeed. Hourly retries left
+  the first `t480-kde` install without Brave overnight: no Wi-Fi at the first try, and
+  `OnUnitActiveSec=` counts monotonic time, which stops while suspended.
 
 Sway layer (`layers/desktop/sway`):
 
@@ -484,6 +518,13 @@ KDE layer (`layers/desktop/kde`, the `t480-kde` image, since 2026-11-30):
   pulls no phonon backend. `discover` without `packagekit-qt6`: its pacman backend would offer
   updates that cannot be applied on a read-only `/usr`. TLP has no power-profiles-daemon API, so
   Plasma's power profiles stay hidden (`power-profiles-daemon` conflicts with TLP).
+- **Launcher icon**: `archlinux-logo.svg` in hicolor (also the os-release `LOGO`, KInfoCenter),
+  set on Kickoff by a plasmashell update script (`usr/share/plasma/shells/org.kde.plasma.desktop/
+  contents/updates/`). plasmashell runs each such script once per user (`plasmashellrc`,
+  `[Updates] performed`), on a new profile too, right after the default layout
+  (`ShellCorona::load` in plasma-workspace), so no layout or look-and-feel package of our own is
+  needed; scripts under the user's own data directory are skipped (`pendingUpdateScripts`).
+  `apply-layers` rebuilds the icon caches after the overlays.
 - **bootc-update-notify** (user, `graphical-session.target`, ordered after
   `plasma-plasmashell.service`, the notification server): the sway indicator's
   (`arkdep-update-status`) logic as notifications, once per key per session

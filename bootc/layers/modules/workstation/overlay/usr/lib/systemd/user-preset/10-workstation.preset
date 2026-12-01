@@ -1,5 +1,6 @@
 # The user units of the userland box and the dev containers, whatever the desktop. No "disable *":
 # any other packaged user unit with an [Install] section is enabled
+enable deploy-dotfiles.service
 enable deploy-userland.service
 enable podman.socket
 enable podman-stop-all.service

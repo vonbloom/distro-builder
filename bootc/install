@@ -19,6 +19,9 @@
 #   --hostname <name>       instead of the image's /etc/hostname
 #   --user <name> --uid <n> default roger, 1000
 #   --password-file <file>  the user's password from its first line, instead of asking
+#   --dotfiles <git URL>    the user's dotfiles (with --disk): cloned into ~/.dotfiles before
+#                           anything is formatted; their ./install runs at the first login
+#                           (deploy-userland, workstation module)
 #   --karg <argument>       one more kernel argument (repeatable; iso/test-install: the serial console)
 #   --yes                   no confirmation before formatting (unattended tests)
 #
@@ -33,6 +36,7 @@ set -euo pipefail
 
 REGISTRY=${REGISTRY:-@SERVER@:5000}  # the ISO's build puts the server's address here
 IMAGE='' HOST='' DISK='' ROOT='' ESP='' HOME_PART='' SWAP='' HOSTNAME_NEW='' PASSWORD_FILE=''
+DOTFILES='' DOTFILES_CLONE=''
 ROOT_SIZE=64G YES=0 KARGS_EXTRA=()
 USER_NAME=roger USER_UID=1000
 GROUPS_EXTRA=wheel,input,video,render,audio,kvm
@@ -48,6 +52,7 @@ while (($#)); do
 	--root) ROOT=$2 ;; --esp) ESP=$2 ;; --home) HOME_PART=$2 ;; --swap) SWAP=$2 ;;
 	--host) HOST=$2 ;; --image) IMAGE=$2 ;; --hostname) HOSTNAME_NEW=$2 ;;
 	--user) USER_NAME=$2 ;; --uid) USER_UID=$2 ;; --password-file) PASSWORD_FILE=$2 ;;
+	--dotfiles) DOTFILES=$2 ;;
 	--karg) KARGS_EXTRA+=("$2") ;;
 	*) die "unknown option $1" ;;
 	esac
@@ -70,6 +75,7 @@ else
 	findmnt -rn -S "$ROOT" >/dev/null && die "$ROOT is mounted"
 fi
 [[ -z $PASSWORD_FILE || -r $PASSWORD_FILE ]] || die "cannot read $PASSWORD_FILE"
+[[ -z $DOTFILES || -n $DISK ]] || die "--dotfiles needs --disk: a kept home has its own ~/.dotfiles"
 
 uuid() { blkid -s UUID -o value "$1"; }
 # A failed run leaves nothing mounted, so it can simply be run again
@@ -79,6 +85,7 @@ cleanup() {
 	((VARTMP_BOUND)) && umount /var/tmp
 	((STORAGE_ON_HOME)) && mountpoint -q /var/lib/containers && umount /var/lib/containers
 	mountpoint -q "$HOMEMNT" && umount "$HOMEMNT"
+	[[ -n $DOTFILES_CLONE ]] && rm -rf "$DOTFILES_CLONE"
 	return 0
 }
 trap cleanup EXIT
@@ -98,6 +105,19 @@ if ! registry_reachable; then
 		sleep 1
 	done
 	registry_reachable || die "$REGISTRY is still not reachable"
+fi
+
+# --- The user's dotfiles: cloned now, so that a wrong URL stops the install before anything is
+# formatted, and copied into the new home at the end ---
+if [[ -n $DOTFILES ]]; then
+	command -v git >/dev/null || pacman -Sy --noconfirm git
+	DOTFILES_CLONE=$(mktemp -d)
+	git clone --quiet "$DOTFILES" "$DOTFILES_CLONE/.dotfiles" || die "cannot clone $DOTFILES"
+	# From GitHub over HTTPS: pulls stay on HTTPS (no key needed, also in SSH sessions without the
+	# agent), pushes go over SSH with the user's key
+	if [[ $DOTFILES =~ ^https://github\.com/(.+)$ ]]; then
+		git -C "$DOTFILES_CLONE/.dotfiles" remote set-url --push origin "git@github.com:${BASH_REMATCH[1]}"
+	fi
 fi
 
 # --- Image: the host from the machine model, otherwise chosen from the registry's hosts ---
@@ -136,7 +156,7 @@ if [[ -n $DISK ]]; then
 	Image:  $IMAGE
 	Disk:   $DISK ($size_gib GiB)  EVERYTHING ON IT WILL BE LOST
 	        1 GiB ESP, ${ram_gib} GiB swap, $ROOT_SIZE ext4 root, the rest ext4 home
-	User:   $USER_NAME (UID $USER_UID)${HOSTNAME_NEW:+, hostname $HOSTNAME_NEW}
+	User:   $USER_NAME (UID $USER_UID)${HOSTNAME_NEW:+, hostname $HOSTNAME_NEW}${DOTFILES:+, dotfiles $DOTFILES}
 	EOF
 	if [[ $YES != 1 ]]; then
 		read -rp "Type yes to wipe $DISK and install: " answer
@@ -307,7 +327,8 @@ if compgen -G '/var/lib/iwd/*' >/dev/null; then
 fi
 
 # A new home partition: the podman storage lent to the install goes, the user's directory comes
-# from the image's /etc/skel
+# from the image's /etc/skel, with the dotfiles and the mark that has deploy-userland run their
+# ./install at the first login (as the user, before the desktop starts)
 if [[ -n $DISK ]]; then
 	if ((VARTMP_BOUND)); then
 		umount /var/tmp
@@ -323,6 +344,11 @@ if [[ -n $DISK ]]; then
 	fi
 	install -d -m 700 -o "$USER_UID" -g "$USER_UID" "$HOMEMNT/$USER_NAME"
 	cp -a "$deploy/etc/skel/." "$HOMEMNT/$USER_NAME/"
+	if [[ -n $DOTFILES ]]; then
+		cp -a "$DOTFILES_CLONE/.dotfiles" "$HOMEMNT/$USER_NAME/"
+		mkdir -p "$HOMEMNT/$USER_NAME/.local/state/deploy-userland"
+		touch "$HOMEMNT/$USER_NAME/.local/state/deploy-userland/dotfiles-pending"
+	fi
 	chown -R "$USER_UID:$USER_UID" "$HOMEMNT/$USER_NAME"
 	umount "$HOMEMNT"
 fi

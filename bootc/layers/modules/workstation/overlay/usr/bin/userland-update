@@ -2,7 +2,8 @@
 # Usage: userland-update [--yes] [--dry-run] [IMAGE]
 #        userland-update --playground [--yes] [--dry-run]
 # Replace the userland distrobox with the newest userland image that distro-builder builds
-# (userland/): pull it, read the box manifest it carries (/usr/share/userland/distrobox.ini) and
+# (userland/; the user's own when ~/.config/userland.conf names one: IMAGE=<name>[:<tag>], on the
+# build server): pull it, read the box manifest it carries (/usr/share/userland/distrobox.ini) and
 # run distrobox assemble with it, pinned to the digest just pulled, so that packages, exports and
 # settings all come from the same image. The box is replaced, not upgraded: what was installed in
 # it by hand goes (try packages in playground, then add them to userland/packages.list). Also
@@ -33,7 +34,14 @@ if [[ -z ${USERLAND_UPDATE_LOCKED:-} ]]; then
 	exit "$rc"
 fi
 
-IMAGE=@SERVER@:5000/userland:latest
+conf=${XDG_CONFIG_HOME:-$HOME/.config}/userland.conf
+name=''
+if [[ -f $conf ]]; then
+	name=$(sed -n 's/^IMAGE=//p' "$conf" | tail -n 1)
+fi
+name=${name:-userland}
+[[ $name == *:* ]] || name+=:latest
+IMAGE=@SERVER@:5000/$name
 yes=0
 dry=0
 playground=0
@@ -42,7 +50,7 @@ while (($#)); do
 		--yes) yes=1 ;;
 		--dry-run) dry=1 ;;
 		--playground) playground=1 ;;
-		-*) sed -n '2,17s/^# \?//p' "$0" >&2; exit 2 ;;
+		-*) sed -n '2,18s/^# \?//p' "$0" >&2; exit 2 ;;
 		*) IMAGE=$1 ;;
 	esac
 	shift

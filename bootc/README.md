@@ -102,9 +102,12 @@ Either way the root is ext4 with fs-verity, systemd-boot comes first in the firm
 with its menu hidden (below), the swap is enabled with `resume=`, and the user (UID 1000, the arkdep installer's
 groups) gets the password asked; root stays locked (sudo). The host comes from the machine model
 (`20Y1` p14s, `20L5`/`20L6` t480) or a menu of the registry's images, the hostname from the image
-(`--hostname` to change it), and Wi-Fi networks joined in the live system are copied. Every
-answer can be given as an option (`bootc/install` header); `iso/test-install` runs both ways
-unattended in a VM (see [iso/README.md](../iso/README.md)).
+(`--hostname` to change it), and Wi-Fi networks joined in the live system are copied. On a whole
+disk, `--dotfiles <git URL>` clones the user's dotfiles into `~/.dotfiles` (before anything is
+formatted: a wrong URL stops there), and the first login runs their `./install`, before the
+desktop starts (`deploy-userland`, workstation module). Every answer can be given as an option
+(`bootc/install` header); `iso/test-install` runs both ways unattended in a VM (see
+[iso/README.md](../iso/README.md)).
 
 Before, on the old system:
 
@@ -133,7 +136,8 @@ Install:
    twice:
 
    ```sh
-   /root/install --disk /dev/nvme0n1                      # a whole disk
+   /root/install --disk /dev/nvme0n1 \
+       --dotfiles https://github.com/vonbloom/dotfiles.git # a whole disk
    /root/install --root /dev/nvme0n1p3 --esp /dev/nvme0n1p1 --home /dev/nvme0n1p4 \
        --swap /dev/nvme0n1p2                              # the T480: keep its home partition
    ```
@@ -146,13 +150,14 @@ First session:
 
 1. Log in on tty1: sway starts (`t480-kde`: SDDM, the [KDE image](#the-kde-image-t480-kde)).
 2. If the home partition has an older `~/.dotfiles` checkout, update it (`git stash` local changes
-   first) and restow: `cd ~/.dotfiles && git pull && ./install`. `deploy-userland` only clones the
-   dotfiles when `~/.dotfiles` is missing.
+   first) and restow: `cd ~/.dotfiles && git pull && ./install`. A new home has the dotfiles of
+   `--dotfiles`, already installed by the first login.
 3. `systemctl --user start deploy-userland` creates `playground` and `userland` and exports the
-   apps. It runs by itself when the user manager starts (the first session after boot, SSH too),
-   which on a home with older dotfiles happened before step 2. It takes minutes: do not log out or
-   reboot until the "Sistema a punt" notification (an interrupted box is created again at the next
-   login).
+   apps, for a user whose `~/.config/userland.conf` names the userland image (`IMAGE=userland`, the
+   dotfiles' `userland` package); a user without it gets no boxes. It runs by itself when the user
+   manager starts (the first session after boot, SSH too), which on a home with older dotfiles
+   happened before step 2. It takes minutes: do not log out or reboot until the "Sistema a punt"
+   notification (an interrupted box is created again at the next login).
 4. Check: `sudo bootc status` (the image and its tag), `systemctl --failed`.
 5. A home from another system can hold user configs that win over the image's: move them aside
    (the T480's Artix home had `~/.config/rofi/config.rasi` with its own theme, GTK 3/4
@@ -221,8 +226,14 @@ hardware. What differs:
   updated daily (`flatpak-update.timer`). Permissions: System Settings, *Flatpak*.
 - Brave comes preinstalled as a Flatpak (Flathub's, verified by brave.com): the image lists it in
   `/usr/share/flatpak/preinstall.d`, and `flatpak-preinstall.timer` installs it a couple of minutes
-  after the first boot with a network (it retries hourly). An image that stops listing an app
-  removes it; an app the user uninstalls is not installed again.
+  after boot, or within 15 minutes of the network coming up (a new install has no Wi-Fi until it
+  is joined in the applet). An image that stops listing an app removes it; an app the user
+  uninstalls is not installed again.
+- The application launcher shows Arch's logo instead of KDE's, set once for every user, new or
+  not (a Plasma update script); an icon the user chose stays.
+- Plasma and SDDM speak the system's language (Catalan, `/etc/locale.conf`), unless a home from an
+  older Plasma has `~/.config/plasma-localerc`, whose `[Formats]` `LANG` wins (the T480's, from
+  2023, said `en_US.UTF-8`): change it in System Settings, *Region & Language*, or delete the file.
 - A notification tells when `bootc-update` has staged a new image (with its package changes) or a
   new image did not boot (boot counting, above): what sway's waybar indicator shows. Nothing shows
   a newer userland image: run `userland-update --dry-run`.

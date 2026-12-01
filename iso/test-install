@@ -313,7 +313,8 @@ def main():
     vm = VM("1-live", live)
     live_login(vm)
     install(vm, args, installer_url, "--disk /dev/nvme0n1 --root-size 24G --hostname bootc-test")
-    # SSH access for the checks, and no deploy-userland (it would pull the userland image)
+    # SSH access for the checks, and no deploy-userland (the test is about the install: its home has
+    # no dotfiles and no userland image to set up anyway)
     home = "/mnt/roger"
     rc, out = vm.run(f"mount /dev/nvme0n1p4 /mnt && install -d -m 700 {home}/.ssh && "
                      f"echo '{pubkey}' >{home}/.ssh/authorized_keys && "

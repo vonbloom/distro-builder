@@ -1,0 +1,15 @@
+[Unit]
+Description=Install the dotfiles bootc/install cloned, at the first login
+Documentation=file:///usr/bin/deploy-userland
+# The mark bootc/install --dotfiles leaves next to the clone; a successful ./install removes it
+ConditionPathExists=%S/deploy-userland/dotfiles-pending
+ConditionUser=!@system
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/deploy-userland --dotfiles
+# Plasma's shell waits for it (KDE layer): never for long. Killed, it runs again next login
+TimeoutStartSec=2min
+
+[Install]
+WantedBy=default.target

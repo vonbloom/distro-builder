@@ -6,7 +6,8 @@ leaves arkdep. Each installs the newest image straight from the build server (th
 the arkdep repository). The ISO does not contain an image, so it stays small (~1.7 GB) and never
 installs an outdated system; it does need the LAN (cable, or Wi-Fi joined from the installer).
 Nothing is downloaded from the Arch mirrors or GitHub during the installation: the registry's
-client config and the sigstore key are on the ISO.
+client config and the sigstore key are on the ISO (only the user's dotfiles, with `--dotfiles`,
+come from their repository).
 
 ## Building
 

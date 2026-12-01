@@ -22,10 +22,13 @@ RUN --mount=type=bind,source=bootc/layers/base,target=/layer \
     pacman -Sy --noconfirm cachyos-keyring
 
 # pacman's database, cache and log go to /usr/lib/sysimage (bootcrew): /var is shared by all
-# deployments, the package database must follow /usr
+# deployments, the package database must follow /usr. glibc again: the Arch image's copy has no
+# locale sources (its pacman.conf's NoExtract), which -Syu leaves alone when it is current, and
+# locale-gen (apply-layers) then made only en_US
 RUN grep "= */var" /etc/pacman.conf | sed "/= *\/var/s/.*=// ; s/ //" | xargs -n1 sh -c 'mkdir -p "/usr/lib/sysimage/$(dirname $(echo $1 | sed "s@/var/@@"))" && mv -v "$1" "/usr/lib/sysimage/$(echo "$1" | sed "s@/var/@@")"' '' && \
     sed -i -e "/= *\/var/ s/^#//" -e "s@= */var@= /usr/lib/sysimage@g" -e "/DownloadUser/d" /etc/pacman.conf && \
-    pacman -Syu --noconfirm
+    pacman -Syu --noconfirm && \
+    pacman -S --noconfirm glibc
 
 FROM base AS system
 ARG RECIPE=p14s

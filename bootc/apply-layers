@@ -47,5 +47,22 @@ install -D -m 644 /ctx/keys/distro-builder-sigstore.pub /etc/pki/containers/dist
 systemctl preset-all
 systemctl --global preset-all
 locale-gen
+# locale-gen reports a locale it has no sources for and exits 0: every one listed must exist
+# (until 2026-12-01 the images had en_US only, and Plasma fell back to English)
+while read -r name _; do
+	name=${name/.UTF-8/.utf8}
+	locale -a | grep -qx -- "$name" || { echo "locale-gen did not generate $name" >&2; exit 1; }
+done < <(grep -E '^[^#[:space:]]' /etc/locale.gen)
+
+# An overlay that adds an icon to a theme (the KDE layer's archlinux-logo in hicolor) leaves it out
+# of the theme's icon-theme.cache, which the packages' hook made: GTK and Qt then find it only
+# while the theme's directories are newer than the cache, which nothing guarantees in the image
+if command -v gtk-update-icon-cache >/dev/null; then
+	for theme in /usr/share/icons/*/; do
+		if [[ -f $theme/icon-theme.cache ]]; then
+			gtk-update-icon-cache -q -f "$theme"
+		fi
+	done
+fi
 
 pacman -Scc --noconfirm

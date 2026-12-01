@@ -172,6 +172,9 @@ boot() {
 
 boot ''
 guest 'findmnt -no OPTIONS /boot | grep -q "^ro,"' || fail "/boot is not the ESP mounted read-only"
+# /etc/locale.conf as systemd reads it (PID 1, localed, the user managers): with "export" in its
+# lines it read nothing, and LANG fell back to C.UTF-8 (Plasma in English, t480-kde 2026-11-30)
+guest 'localectl status | grep -q "System Locale: LANG="' || fail "systemd reads no LANG from /etc/locale.conf"
 
 problems=()
 check() { guest "$2" >/dev/null 2>&1 || problems+=("$1"); }

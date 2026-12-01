@@ -1,12 +1,14 @@
 [Unit]
-Description=Install the Flatpak apps the image lists, after boot and hourly until it succeeds
+Description=Install the Flatpak apps the image lists, after boot and every 15 minutes
 
 [Timer]
 # Not network-online.target: with nothing that waits for the network at boot, a wait-online unit
-# would only be a failed unit on every boot away from a network. 2 minutes, then hourly (cheap once
-# everything is installed)
+# would only be a failed unit on every boot away from a network. 2 minutes, then every 15 (cheap
+# once everything is installed: nothing to fetch). Hourly was too slow: the first boot of a KDE
+# image has no Wi-Fi until it is joined in the applet, and monotonic time stops while suspended
+# (t480-kde, 2026-11-30: no Brave the next morning)
 OnBootSec=2min
-OnUnitActiveSec=1h
+OnUnitActiveSec=15min
 
 [Install]
 WantedBy=timers.target
