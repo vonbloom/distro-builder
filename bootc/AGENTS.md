@@ -607,6 +607,22 @@ KDE layer (`layers/desktop/kde`, the `t480-kde` image, since 2026-11-30):
   GeoClue's, and the image has no GeoClue: hence the fixed place (`Automatic=false`), the sway
   layer's. Checked in a Plasma session (below): `org.kde.KWin.NightLight` enabled and running,
   transitions starting at that place's sunset and ending at its sunrise.
+- **`bootc/test-desktop`** (since 2026-12-01; run by `bootc/build` after the boot tests, for an
+  image with `/usr/bin/plasmashell`): the session of "Trying Plasma" below, scripted, without the
+  pointer (no extra packages in the container: pywayland would need the mirrors). Two outputs
+  (`--output-count 2`), the copy service started with plasmashell as at a login, the checks through
+  `evaluateScript` (one JavaScript printing `ok`/`FAIL` lines), the tray's `extraItems` in the
+  appletsrc, `bootc-update-status` with a `/run/bootc-update/staged` written by the container's
+  root, and the Task View widget's D-Bus messages sent by `qml` the way it sends them (a desktop
+  created and made current, the overview toggled): what broke on the T480 (the signature) would
+  fail here. Any line of plasmashell's log naming our plasmoids or update scripts fails it,
+  warnings too: they announce a Plasma that will break them. Pitfalls met writing it: the work
+  directory is the container's `/work` and the session runs as its user (mktemp's 700 left KWin
+  waiting with no session); `timeout podman run` stops podman, not the container (its PID 1, bash,
+  ignores SIGTERM): `podman run --timeout`; the vgem card is found under
+  `/sys/devices/platform/vgem/drm`, loaded only when missing and unloaded afterwards. Checked
+  against the published image (passed, 60 s) and the first `t480-kde` (2026-11-30: failed on every
+  default it lacks).
 - **Trying Plasma without the T480** (2026-12-01): a session of the image in a container on the
   build server, `kwin_wayland --virtual` with plasmashell inside (`--exit-with-session` script),
   screenshots with `spectacle -b -n -f` (`KWIN_SCREENSHOT_NO_PERMISSION_CHECKS=1`) and the pointer
@@ -642,6 +658,10 @@ KDE layer (`layers/desktop/kde`, the `t480-kde` image, since 2026-11-30):
   files: `XMLHttpRequest` on `file://` is off). *Comprova ara* runs `systemctl start
   bootc-update.service`, which polkit lets a `wheel` user do with a password, asked by Plasma's
   agent; *Reinicia…* calls `org.kde.LogoutPrompt` `promptReboot` (as the language KCM does).
+  Its `executable` engine is plasma5support's, Plasma 5's data engines kept for porting (in
+  Plasma 6.8 only Kickoff still imports the module): when it goes, the widget no longer loads
+  and `bootc/test-desktop` fails; QML has no other way to run a command or read a file (the
+  alternative is a C++ plugin).
   Breeze's `system-reboot` is the same arrows as `view-refresh`: the tray icon is our own
   `distro-builder-reboot-pending` (hicolor, `status`), Breeze's `system-reboot-update` with a dot
   instead of its arrow, `ColorScheme-Text` and `ColorScheme-Highlight` classes so Plasma recolours

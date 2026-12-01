@@ -4,12 +4,14 @@
 # with chunkah (an update then downloads only the packages that changed) and push it to the
 # registry as <recipe>:candidate with skopeo, signed. bootc/test installs it in a VM (where an
 # update that does not boot must bring it back by itself), and updates a VM installed with the
-# current latest to it; only when both pass do <recipe>:YYYY-MM-DD and
+# current latest to it; bootc/test-desktop logs a new user into its Plasma, when it has one. Only
+# when they all pass do <recipe>:YYYY-MM-DD and
 # <recipe>:latest, the tag the clients follow, name it, and its package list goes to PKGS_DIR
 # (notify-image, the status page, bootc-update). A failed test leaves latest as it was, the
-# candidate in the registry, its package list in PKGS_DIR/candidate.packages and the serial logs
-# in PKGS_DIR/candidate.log and candidate-update.log, for review; to publish it anyway once
-# reviewed: bootc/AGENTS.md, "Promoting a candidate by hand".
+# candidate in the registry, its package list in PKGS_DIR/candidate.packages, the serial logs
+# in PKGS_DIR/candidate.log and candidate-update.log and the desktop's logs and screenshot in
+# PKGS_DIR/candidate-desktop/, for review; to publish it anyway once reviewed: bootc/README.md,
+# Building and updates.
 # Local test run: SERVER=<address> REGISTRY=127.0.0.1:5000 PKGS_DIR=/some/dir AUR_SERVER=...
 # AUR_SIGLEVEL=Never ALLOW_UNSIGNED=1 (and the OVMF paths of bootc/test)
 # Test run on the build server: REPOSITORY=test/<recipe> PKGS_DIR=/some/dir (next to the real
@@ -75,6 +77,8 @@ if [[ -n $latest ]]; then
 else
 	echo "No $REPOSITORY:latest yet: no fallback or update test"
 fi
+# The desktop, as a new user's first login (an image with Plasma only)
+DESKTOP_LOG=$PKGS_DIR/candidate-desktop bootc/test-desktop "$REGISTRY/$REPOSITORY:candidate"
 
 tag_image "$REPOSITORY" candidate "$TAG" latest
 mv "$packages" "$PKGS_DIR/$RECIPE-$TAG.pkgs"

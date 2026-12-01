@@ -26,7 +26,8 @@ image/    arkdep image recipes (arkdep-build.d/, frozen since 2026-10-18: fixes 
           until it runs bootc), build, prune, notify-image
 bootc/    the bootc host images: layers/ (base, modules/, desktop/, host/<host>: a packages.list
           and an overlay/ each, a host's layers.list), Containerfile, apply-layers, build (push to
-          the registry as candidate, boot test, then latest), test (the boot test in a VM), prune,
+          the registry as candidate, boot test, then latest), test (the boot test in a VM),
+          test-desktop (a Plasma login in a container of the image), prune,
           install (from the ISO)
 userland/ the userland distrobox image: Containerfile, packages.list, distrobox.ini (the box
           manifest, carried by the image), dbus-1/, build; prune is bootc/prune
@@ -83,6 +84,8 @@ never on the laptops. Requirements:
 - port 5000 reachable from the LAN for the container registry (the bootc and userland images);
 - KVM (`/dev/kvm`; in a VM, CPU type `host` for nested KVM), `qemu-system-x86` and `ovmf` for the
   boot test of the bootc images (`bootc/test`), set up by the homelab repo too;
+- the `vgem` kernel module (Debian's kernel has it) for the desktop test of images with Plasma
+  (`bootc/test-desktop` loads it while it runs: KWin needs a render device);
 - its address as the clients reach it, in `/etc/distro-builder/config` (`SERVER=<address>`,
   written by `install` when run with `SERVER=`).
 

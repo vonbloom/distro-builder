@@ -36,14 +36,21 @@ schedules. Implementation notes and pitfalls: `AGENTS.md` in this directory.
   current `latest` made to fail its boots, which must bring the candidate back by itself (boot
   counting, below); and as an update: the current `latest` installed, given a machine's local
   state (a user, the hostname, an edited file, a port opened with `fw`, a file in `/var`),
-  switched to the candidate with `bootc switch` and rebooted. Only when both pass (no failed unit,
-  the local state kept, the old image as the rollback, the update counted and marked good), do
+  switched to the candidate with `bootc switch` and rebooted. An image with Plasma (`t480-kde`)
+  also goes through `bootc/test-desktop`: a new user's first login, two screens, headless, in a
+  container of the image (about a minute), which must load the KDE layer's widgets and update
+  scripts without errors and show the image's defaults (Kickoff's logo, Task View, Dolphin, the
+  slideshow, the panel copied to the second screen, the tray's update indicator). Only when they
+  all pass (no failed unit, the local state kept, the old image as the rollback, the update
+  counted and marked good, the desktop's checks) do
   `<recipe>:YYYY-MM-DD` and `<recipe>:latest`, the tag the bootc systems follow,
   name it, and the package list goes to `/mnt/repo/bootc/<recipe>/` for the notification. After a
-  failed test `latest` stays where it was, the candidate stays in the registry for review, and the
-  serial logs are `http://<server>/bootc/<recipe>/candidate.log` and `candidate-update.log`.
-  The tests catch what breaks the boot or the update (initramfs, composefs, the `/etc` merge,
-  failing units, emergency mode), not hardware drivers or the desktop.
+  failed test `latest` stays where it was, the candidate stays in the registry for review, the
+  serial logs are `http://<server>/bootc/<recipe>/candidate.log` and `candidate-update.log`, and
+  the desktop's checks, logs and screenshot are in `candidate-desktop/` (`results`,
+  `plasmashell.log`, `desktop.png`). The tests catch what breaks the boot, the update (initramfs,
+  composefs, the `/etc` merge, failing units, emergency mode) or our desktop's defaults, not
+  hardware drivers, nor what needs a pointer (hovers, clicks).
 - A candidate that failed through the test's fault, not the image's (read `candidate.log` and
   `candidate-update.log` first), can be promoted by hand, as root from the server's checkout:
   `. lib/push-image.sh && tag_image <host> candidate <YYYY-MM-DD> latest`, then

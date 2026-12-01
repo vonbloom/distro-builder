@@ -1,0 +1,233 @@
+#!/usr/bin/env bash
+# Usage: test-desktop <image>
+# Desktop test of a bootc image with Plasma (the KDE layer), run by bootc/build after the boot
+# test: the image as a container, not booted, and in it the first login of a new user with two
+# screens, headless (KWin's virtual backend, plasmashell, plasma-panels-all-screens as its user
+# unit starts it). Checked through Plasma's desktop scripting and the session's D-Bus:
+# - plasmashell and the KDE layer's widgets load without QML or script errors;
+# - the image's defaults reach a new profile (the update scripts): Kickoff with Arch's logo, Task
+#   View in the pager's place, Dolphin pinned, a slideshow wallpaper on every desktop;
+# - the second screen gets a copy of the panel, launchers and Kickoff's icon included;
+# - the tray enables the update indicator, and bootc-update-status reports a staged image;
+# - the D-Bus calls of the Task View widget (KWin's desktops, the overview) are accepted, as it
+#   sends them (org.kde.plasma.workspace.dbus).
+# Hover and clicks are not tested (no pointer). An image without plasmashell: nothing to test.
+# A screenshot of both screens and the logs go to DESKTOP_LOG (a directory; default: the work
+# directory, deleted afterwards). Needs root, podman and the vgem module: loaded here when
+# missing, unloaded afterwards (KWin needs a render device, the build server has no GPU).
+
+set -euo pipefail
+
+IMAGE=${1:?An image reference must be specified}
+
+TEST_WORK=$(mktemp -d /var/tmp/bootc-test-desktop.XXXXXX)
+# The session runs as the container's user: mktemp's 700 kept it out of /work, and KWin waited on
+# with no session
+chmod 755 "$TEST_WORK"
+LOADED_VGEM=0
+cleanup() {
+	set +e
+	podman rmi "$IMAGE" >/dev/null 2>&1
+	((LOADED_VGEM)) && rmmod vgem
+	rm -rf -- "$TEST_WORK"
+	return 0
+}
+trap cleanup EXIT
+work=$TEST_WORK
+logs=${DESKTOP_LOG:-$work/logs}
+mkdir -p "$logs"
+rm -f "$logs"/*
+
+podman pull -q --tls-verify=false "$IMAGE" >/dev/null
+if ! podman run --rm --entrypoint test "$IMAGE" -x /usr/bin/plasmashell; then
+	echo "No Plasma in $IMAGE: no desktop test"
+	exit 0
+fi
+
+if ! lsmod | grep -q '^vgem '; then
+	modprobe vgem
+	LOADED_VGEM=1
+fi
+card=$(find /sys/devices/platform/vgem/drm -maxdepth 1 -name 'card*' -printf '%f\n' | head -n 1)
+[[ -n $card ]] || { echo "vgem has no card node" >&2; exit 1; }
+
+# As root in the container: a staged image for the indicator, a user, then the session
+cat >"$work/run" <<'EOF'
+#!/bin/bash
+set -u
+chmod 666 /dev/dri/renderD128
+mkdir -p /run/bootc-update
+printf '%s\n' recipe=test version=2000-01-01 >/run/bootc-update/staged
+useradd -m -u 1000 tester
+mkdir -p /run/user/1000 && chown tester: /run/user/1000 && chmod 700 /run/user/1000
+chmod 777 /work/out
+runuser -u tester -- env -i HOME=/home/tester USER=tester PATH=/usr/bin:/bin LANG=ca_ES.UTF-8 \
+	XDG_RUNTIME_DIR=/run/user/1000 XDG_CURRENT_DESKTOP=KDE XDG_SESSION_TYPE=wayland \
+	KWIN_SCREENSHOT_NO_PERMISSION_CHECKS=1 GBM_ALWAYS_SOFTWARE=1 LIBGL_ALWAYS_SOFTWARE=1 \
+	QT_FORCE_STDERR_LOGGING=1 \
+	dbus-run-session -- kwin_wayland --virtual --width 1600 --height 900 --output-count 2 \
+	--no-lockscreen --exit-with-session /work/session >/work/out/kwin.log 2>&1
+EOF
+
+# Inside KWin, as the user: the login, then the checks ("ok ..." or "FAIL ..." lines)
+cat >"$work/session" <<'EOF'
+#!/bin/bash
+set -u
+out=/work/out
+result() { echo "$1 $2" >>"$out/results"; }
+shell() { busctl --user call org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell evaluateScript s "$1" 2>&1; }
+export QT_QPA_PLATFORM=wayland
+# What startplasma does: services started by D-Bus use KWin's display
+dbus-update-activation-environment WAYLAND_DISPLAY QT_QPA_PLATFORM QT_FORCE_STDERR_LOGGING \
+	XDG_CURRENT_DESKTOP XDG_SESSION_TYPE
+xdg-user-dirs-update
+plasmashell >"$out/plasmashell.log" 2>&1 &
+plasma-panels-all-screens >"$out/panels-all-screens.log" 2>&1 &
+
+# Up, with a panel on each screen (the copy waits 5 seconds after the first)
+for _ in {1..45}; do
+	[[ $(shell 'print(panels().length)') =~ ^s\ \"[2-9] ]] && break
+	sleep 2
+done
+sleep 5
+
+checks=$(shell '
+const out = [];
+const check = (ok, what) => out.push((ok ? "ok " : "FAIL ") + what);
+const types = panel => panel.widgets().sort((a, b) => a.index - b.index).map(w => w.type);
+const first = panels().filter(panel => panel.screen === 0);
+const second = panels().filter(panel => panel.screen === 1);
+check(first.length === 1, "one panel on the first screen");
+check(second.length === 1, "a panel copied to the second screen");
+if (first.length && second.length) {
+    check(types(first[0]).join(" ") === types(second[0]).join(" "), "the copy has the same widgets: " + types(second[0]).join(" "));
+}
+for (const panel of first.concat(second)) {
+    const where = "screen " + panel.screen + ": ";
+    const widgets = types(panel);
+    check(widgets.includes("distro-builder.taskview") && !widgets.includes("org.kde.plasma.pager"), where + "Task View instead of the pager");
+    for (const kickoff of panel.widgets("org.kde.plasma.kickoff")) {
+        kickoff.currentConfigGroup = ["General"];
+        check(kickoff.readConfig("icon", "") === "archlinux-logo", where + "Kickoff shows the Arch logo");
+    }
+    for (const tasks of panel.widgets("org.kde.plasma.icontasks")) {
+        tasks.currentConfigGroup = ["General"];
+        check(tasks.readConfig("launchers", []).map(String).includes("applications:org.kde.dolphin.desktop"), where + "Dolphin pinned");
+    }
+}
+for (const desktop of desktops()) {
+    check(desktop.wallpaperPlugin === "org.kde.slideshow", "the desktop of screen " + desktop.screen + ": a slideshow");
+}
+print(out.join("\n"));')
+if [[ $checks == s\ \"* ]]; then
+	printf '%b\n' "$(sed -E 's/^s "(.*)"$/\1/' <<<"$checks")" >>"$out/results"
+else
+	result FAIL "Plasma's desktop scripting: $checks"
+fi
+
+# The tray enables the update indicator (written to the config a few seconds after the start)
+appletsrc=~/.config/plasma-org.kde.plasma.desktop-appletsrc
+for _ in {1..15}; do
+	grep -q '^extraItems=.*distro-builder.updates' "$appletsrc" 2>/dev/null && break
+	sleep 2
+done
+if grep -q '^extraItems=.*distro-builder.updates' "$appletsrc" 2>/dev/null; then
+	result ok "the tray enables the update indicator"
+else
+	result FAIL "the tray enables the update indicator"
+fi
+if bootc-update-status | grep -qx 'state=staged'; then
+	result ok "bootc-update-status reports the staged image"
+else
+	result FAIL "bootc-update-status reports the staged image: $(bootc-update-status 2>&1 | tr '\n' ' ')"
+fi
+
+# The Task View widget's D-Bus calls, sent as it sends them: a desktop created, made current,
+# the overview toggled. The plasma workspace module's signature is all the arguments in parentheses
+cat >/tmp/calls.qml <<'QML'
+import QtQuick
+import org.kde.plasma.workspace.dbus as DBus
+Item {
+    property int pending: 2
+    function done(what, ok, detail) {
+        console.log((ok ? "ok " : "FAIL ") + what + (detail ? ": " + detail : ""));
+        if (--pending === 0) Qt.quit();
+    }
+    function call(what, message, next) {
+        DBus.SessionBus.asyncCall(message, () => { done(what, true); if (next) next(); },
+            e => done(what, false, e.error.message));
+    }
+    Component.onCompleted: {
+        call("the overview toggled (kglobalaccel)", {
+            "service": "org.kde.kglobalaccel", "path": "/component/kwin",
+            "iface": "org.kde.kglobalaccel.Component", "member": "invokeShortcut", "signature": "(s)",
+            "arguments": ["Overview"],
+        });
+        call("a desktop created (KWin)", {
+            "service": "org.kde.KWin", "path": "/VirtualDesktopManager",
+            "iface": "org.kde.KWin.VirtualDesktopManager", "member": "createDesktop", "signature": "(us)",
+            "arguments": [new DBus.uint32(1), ""],
+        });
+    }
+}
+QML
+/usr/lib/qt6/bin/qml /tmp/calls.qml >"$out/calls.log" 2>&1
+grep -oE '(ok|FAIL) .*' "$out/calls.log" >>"$out/results" || result FAIL "the D-Bus calls ran: $(tail -n 3 "$out/calls.log" | tr '\n' ' ')"
+busctl --user call org.kde.kglobalaccel /component/kwin org.kde.kglobalaccel.Component invokeShortcut s Overview
+second=$(busctl --user --json=short get-property org.kde.KWin /VirtualDesktopManager org.kde.KWin.VirtualDesktopManager desktops |
+	python3 -c 'import json, sys; d = json.load(sys.stdin)["data"]; print(d[1][1] if len(d) > 1 else "")')
+if [[ -n $second ]]; then
+	cat >/tmp/current.qml <<QML
+import QtQuick
+import org.kde.plasma.workspace.dbus as DBus
+Item {
+    Component.onCompleted: DBus.SessionBus.asyncCall({
+        "service": "org.kde.KWin", "path": "/VirtualDesktopManager",
+        "iface": "org.freedesktop.DBus.Properties", "member": "Set", "signature": "(ssv)",
+        "arguments": ["org.kde.KWin.VirtualDesktopManager", "current", new DBus.variant("$second")],
+    }, () => Qt.quit(), e => { console.log("FAIL " + e.error.message); Qt.quit(); })
+}
+QML
+	/usr/lib/qt6/bin/qml /tmp/current.qml >>"$out/calls.log" 2>&1
+	sleep 1
+fi
+if [[ -n $second && $(busctl --user get-property org.kde.KWin /VirtualDesktopManager org.kde.KWin.VirtualDesktopManager current) == "s \"$second\"" ]]; then
+	result ok "the new desktop made current (KWin)"
+else
+	result FAIL "the new desktop made current (KWin)"
+fi
+sleep 2
+
+spectacle -b -n -f -o "$out/desktop.png" >/dev/null 2>&1
+echo done >"$out/finished"
+EOF
+chmod +x "$work/run" "$work/session"
+mkdir -p "$work/out"
+
+# podman's own timeout: timeout(1) stopped podman, not the container (its PID 1 ignores SIGTERM)
+podman run --rm --timeout 300 --cap-add SYS_NICE --device "/dev/dri/$card:/dev/dri/renderD128" \
+	-v "$work:/work:Z" --entrypoint /work/run "$IMAGE" || true
+cp -f "$work"/out/* "$logs"/ 2>/dev/null || true
+
+# Errors of the KDE layer's widgets and update scripts in plasmashell's log (warnings too: one
+# can announce the next Plasma's break)
+ours='plasmoids/distro-builder\.|contents/updates/(archlinux-kickoff-icon|taskview-instead-of-pager|dolphin-pinned|slideshow-wallpaper)\.js'
+if [[ -f $work/out/plasmashell.log ]] && grep -E "$ours" "$work/out/plasmashell.log" >"$work/ours.log"; then
+	while read -r line; do
+		echo "FAIL plasmashell: $line"
+	done <"$work/ours.log" >>"$work/out/results"
+fi
+
+results=$work/out/results
+if [[ ! -f $work/out/finished || ! -s $results ]]; then
+	echo "Desktop test failed: the session did not finish" >&2
+	cat "$results" 2>/dev/null >&2
+	tail -n 20 "$work/out/kwin.log" "$work/out/plasmashell.log" 2>/dev/null >&2
+	exit 1
+fi
+cat "$results"
+if grep -q '^FAIL' "$results"; then
+	echo "Desktop test failed${DESKTOP_LOG:+: logs and screenshot in $DESKTOP_LOG}" >&2
+	exit 1
+fi
+echo "Desktop test passed"
