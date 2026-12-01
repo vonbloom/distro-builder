@@ -173,8 +173,12 @@ boot() {
 boot ''
 guest 'findmnt -no OPTIONS /boot | grep -q "^ro,"' || fail "/boot is not the ESP mounted read-only"
 # /etc/locale.conf as systemd reads it (PID 1, localed, the user managers): with "export" in its
-# lines it read nothing, and LANG fell back to C.UTF-8 (Plasma in English, t480-kde 2026-11-30)
-guest 'localectl status | grep -q "System Locale: LANG="' || fail "systemd reads no LANG from /etc/locale.conf"
+# lines it read nothing, and LANG fell back to C.UTF-8 (Plasma in English, t480-kde 2026-11-30).
+# Checked on <image>: with --from, after the update (the /etc merge must bring the image's file)
+LOCALE_READ='localectl status | grep -q "System Locale: LANG="'
+if [[ -z $FROM ]]; then
+	guest "$LOCALE_READ" || fail "systemd reads no LANG from /etc/locale.conf"
+fi
 
 problems=()
 check() { guest "$2" >/dev/null 2>&1 || problems+=("$1"); }
@@ -221,6 +225,7 @@ print(s["booted"]["image"]["imageDigest"], roll.get("image", {}).get("image", "n
 	check "the edit of /etc/issue lost" 'grep -q "upgrade-test: a local edit" /etc/issue'
 	check "the port opened with fw lost" 'grep -q 12345 /etc/nftables.d/fw.nft && nft list set inet filter allowed_tcp | grep -q 12345'
 	check "the file in /var lost" '[ "$(cat /var/lib/upgrade-test/state)" = kept ]'
+	check "systemd reads no LANG from /etc/locale.conf" "$LOCALE_READ"
 	# systemd-bless-boot only runs on a boot that systemd-boot counted, and drops the counter
 	if ((counted)); then
 		check "the update not counted or not marked good" \

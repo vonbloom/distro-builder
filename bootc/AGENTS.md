@@ -282,7 +282,9 @@ Base layer (`layers/base`):
   managers): plain `KEY=value` lines. With `export` in front (copied from the arkdep recipe) no
   line was an assignment: `LANG` fell back to `C.UTF-8` and `localectl` showed no locale, Plasma
   and SDDM in English (2026-11-30; on sway the shell's own `LANG` hid it). `bootc/test` checks
-  `localectl`. The locales themselves were missing too: every image had only `en_US`, because the
+  `localectl` on the image under test, in the update test after the switch: the first build with
+  the check ran it on the first boot, the old `latest` (still with `export`), and failed
+  (2026-12-01). The locales themselves were missing too: every image had only `en_US`, because the
   Arch image installs glibc without its locale sources (its own `NoExtract`) and `-Syu` keeps that
   copy while it is current, so `locale-gen` found no `ca_ES` or `es_ES`, said so in the build log
   and exited 0. The Containerfile installs glibc again (as `userland/Containerfile` does), and
