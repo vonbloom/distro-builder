@@ -422,7 +422,7 @@ Flatpak module (`layers/modules/flatpak`, since 2026-11-30):
 - Flathub is the package's `/usr/share/flatpak/remotes.d/flathub.flatpakrepo`, added to the system
   installation by flatpak itself. Apps an image ships are `.preinstall` files in
   `/usr/share/flatpak/preinstall.d` (`flatpak-preinstall(1)`, flatpak 1.18: a host's own list,
-  `t480-kde`: Brave); `flatpak preinstall` syncs the installation with them, removing what a
+  `t480-kde`: Brave, KRDC); `flatpak preinstall` syncs the installation with them, removing what a
   newer image dropped and leaving uninstalled what the user removed. The apps themselves stay in
   `/var/lib/flatpak`, out of the image: baking them into `/usr` would need a read-only extra
   installation and a new image for every app update.

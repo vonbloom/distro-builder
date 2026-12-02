@@ -231,8 +231,9 @@ hardware. What differs:
   backends; no pacman backend), or `flatpak install flathub <app>` (system-wide, the password of a
   `wheel` user). They live in `/var/lib/flatpak`, kept by every update and rollback, and are
   updated daily (`flatpak-update.timer`). Permissions: System Settings, *Flatpak*.
-- Brave comes preinstalled as a Flatpak (Flathub's, verified by brave.com): the image lists it in
-  `/usr/share/flatpak/preinstall.d`, and `flatpak-preinstall.timer` installs it a couple of minutes
+- Brave and KRDC (KDE's Remote Desktop client, for a Windows machine over RDP) come preinstalled as
+  Flatpaks (Flathub's, verified by brave.com and by KDE): the image lists them in
+  `/usr/share/flatpak/preinstall.d`, and `flatpak-preinstall.timer` installs them a couple of minutes
   after boot, or within 15 minutes of the network coming up (a new install has no Wi-Fi until it
   is joined in the applet). An image that stops listing an app removes it; an app the user
   uninstalls is not installed again.

@@ -1,0 +1,4 @@
+# Installed by flatpak-preinstall.timer (modules/flatpak): Flathub's KRDC, KDE's Remote Desktop
+# client (RDP, with its own FreeRDP and FFmpeg for H.264)
+[Flatpak Preinstall org.kde.krdc]
+Branch=stable
