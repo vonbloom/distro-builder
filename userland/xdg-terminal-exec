@@ -1,0 +1,17 @@
+#!/bin/sh
+# Usage: xdg-terminal-exec [COMMAND [ARG...]]
+# The boxes' terminal (/usr/local/bin in the image): GIO (Thunar, gio open) starts the apps whose
+# desktop file says Terminal=true (nvim for text files, btop) as "xdg-terminal-exec COMMAND...", and
+# the boxes have no terminal. The host's systemd user manager, reached through the shared session
+# bus, opens a window of the host's foot server, which runs the command back in this box, in this
+# directory. Without a command: a shell in the box.
+
+set -eu
+
+box=${CONTAINER_ID:?xdg-terminal-exec: not in a box}
+[ "$#" -gt 0 ] && set -- -- "$@"
+# "-": a directory the host lacks leaves the window in the home directory. systemd-run looks the
+# program up here, where foot is missing, so it runs sh, which the host has too
+# shellcheck disable=SC2016 # expanded by that sh
+exec systemd-run --user --quiet --collect --property="WorkingDirectory=-$PWD" -- \
+	/bin/sh -c 'exec footclient -- distrobox-enter --name "$0" "$@"' "$box" "$@"

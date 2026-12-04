@@ -52,6 +52,18 @@
   and `TryExec=brave-origin` (the host's launcher hides it; the export drops that line) comes out as
   a launcher for that profile. Launchers whose names tell what a profile is for stay out of the
   public dotfiles.
+- GIO (Thunar, `gio open`) finds the applications of a MIME type in each applications folder's
+  `mimeinfo.cache`, not in the desktop files: `~/.local/share/applications` has none, so its desktop
+  files handle no type, and one there named like the image's (the hand-made `brave-origin.desktop`)
+  hides the image's for every type. PDFs then opened in GIMP and links had no application
+  (2026-12-04): what matters gets an explicit default in `mimeapps.list`. `xdg-mime` reads the
+  desktop files itself and answered Brave all along: check with `gio mime <type>` in the box.
+- `xdg-terminal-exec`: GLib (2.80 and later) starts `Terminal=true` apps as
+  `xdg-terminal-exec COMMAND...` (no `-e`), and the boxes have no terminal, so text files did not
+  open at all. `distrobox-host-exec` cannot reach the host: it is host-spawn, which needs Flatpak's
+  session helper, and the hosts have no Flatpak (exit 127, nothing printed). `systemd-run --user`
+  from the box reaches the host's user manager through the shared session bus, but looks the
+  program up in the box: it runs `/bin/sh`, which then finds `footclient` on the host.
 - Brave Origin keeps its data in `~/.config/BraveSoftware/Brave-Origin`, not Brave's `Brave-Browser`,
   and its launcher reads `brave-origin-flags.conf` (dotfiles). "Proceed with Origin for free on
   Linux" shows only once (`brave.origin.free_tier_accepted` in `Local State`): accept it before

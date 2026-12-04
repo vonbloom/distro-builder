@@ -2,6 +2,13 @@
 # Without it images opened in Brave, first in mimeinfo.cache. imv-dir opens the file with the rest
 # of its folder (next/previous image); the types are the MimeType list of imv's desktop files
 [Default Applications]
+# Brave: PDFs and web links. GIO (Thunar, gio open) finds the apps of a type in the mimeinfo.cache
+# of each applications folder; ~/.local/share/applications has none, and a desktop file there with
+# the same name (the hand-made brave-origin.desktop with the profile) hides the image's: without
+# these lines PDFs opened in GIMP and links had no application
+application/pdf=brave-origin.desktop
+x-scheme-handler/http=brave-origin.desktop
+x-scheme-handler/https=brave-origin.desktop
 image/avif=imv-dir.desktop
 image/bmp=imv-dir.desktop
 image/gif=imv-dir.desktop
