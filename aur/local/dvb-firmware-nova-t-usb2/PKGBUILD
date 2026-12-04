@@ -1,0 +1,28 @@
+# Firmware of the Hauppauge WinTV-NOVA-T USB2, a DVB-T USB receiver (kernel driver
+# dvb_usb_nova_t_usb2), which linux-firmware lacks: this one file from LibreELEC's dvb-firmware
+# collection, at a release tag and checked against its hash. With it the stick started and a TDT
+# scan found services (2026-12-04).
+# Not the AUR's libreelec-dvb-firmware-git or openelec-dvb-firmware: they install the whole
+# collection except the files linux-firmware has, looked up by their uncompressed names, while
+# Arch's firmware is compressed (.zst). They install everything, and the kernel loads their old
+# uncompressed copies before linux-firmware's.
+# The file has not changed in that repository since 2014, so url= is the device's page, not GitHub:
+# aur/check-upstream skips the package instead of reporting every LibreELEC release, which
+# aur/bump-local could not apply (the file is not a release asset). A new version: pkgver and
+# sha256sums by hand.
+
+pkgname=dvb-firmware-nova-t-usb2
+pkgver=1.5.0
+pkgrel=1
+pkgdesc='Firmware for the Hauppauge WinTV-NOVA-T USB2 DVB-T receiver (from LibreELEC dvb-firmware)'
+url='https://www.linuxtv.org/wiki/index.php/Hauppauge_WinTV-NOVA-T-USB2'
+# Hauppauge's firmware: the collection carries no license for it
+license=('LicenseRef-unknown')
+arch=('any')
+_fw=dvb-usb-nova-t-usb2-02.fw
+source=("$_fw::https://raw.githubusercontent.com/LibreELEC/dvb-firmware/$pkgver/firmware/$_fw")
+sha256sums=('c87e2e78240e13649e8bdc42f94502699a4448cfa2ac9b137f1d9d70686f3faa')
+
+package() {
+    install -D -m 644 "$_fw" "$pkgdir/usr/lib/firmware/$_fw"
+}

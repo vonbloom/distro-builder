@@ -10,12 +10,14 @@ Prebuilt AUR packages for the `userland` distrobox, published as the pacman repo
   default repository path is `/mnt/repo/aur`; a test run works rootless anywhere:
   `aur/build /tmp/aur-test`.
 - Own PKGBUILDs go in `aur/local/<pkgname>/PKGBUILD`, for packages the AUR lacks or builds
-  differently (e.g. `bootc`, built without SELinux support). Do not list them in `packages.list`.
+  differently (e.g. `bootc`, built without SELinux support; `dvb-firmware-nova-t-usb2`, one file of
+  a firmware collection the AUR packages whole). Do not list them in `packages.list`.
   A local package is only built when its version (`pkgver`, `pkgrel`) is not in the repository
   yet: a new upstream version is published by bumping it there, and a version that fails to build
   leaves the previous one in place. After each run `aur/check-upstream` compares them with the
   latest GitHub release of their `url=` and sends a Home Assistant notification, once per version,
-  when a newer one is out (`NOTIFY=echo STATE_DIR=/tmp/x aur/check-upstream` to try it).
+  when a newer one is out (`NOTIFY=echo STATE_DIR=/tmp/x aur/check-upstream` to try it); a package
+  whose `url=` is not on GitHub is skipped.
   `aur/bump-local <pkg> [version]` then moves the PKGBUILD to that release (default: the latest):
   `pkgver`, `pkgrel=1` and `sha256sums` from the digest GitHub publishes for the source file
   (downloaded and hashed when there is none); review the diff, commit, push and start `build-aur`.
