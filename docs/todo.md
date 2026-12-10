@@ -548,8 +548,9 @@ Upstream issues with a local workaround, to drop when they are fixed in a bootc 
           `bootc-update` finds no changes.
         - [ ] A new ISO and `iso/test-install`, which checks `timeout 0` on an install that takes
               the file from the image. Older ISOs still write the same file over it.
-        - [ ] The first update staged by 1.17.4: passed in the VM with the image `2026-11-08`
-              (`bootc/test --from latest`, from `2026-11-05`); still to see on the T480.
+        - [x] The first update staged by 1.17.4: passed in the VM with the image `2026-11-08`
+              (`bootc/test --from latest`, from `2026-11-05`), and on the T480: the image
+              `2026-11-15`, staged by 1.17.4, booted on 2026-11-19.
       - The `efibootmgr` step stays until bootc creates the entry in a way that works in a
         container. Both `bootc/install` modes run `bootc install to-filesystem` in
         `podman run --pid=host`. `efibootmgr --create` works in the same container once efivarfs is
