@@ -578,8 +578,8 @@ KDE layer (`layers/desktop/kde`, the `t480-kde` image, since 2026-11-30):
 - **`fbcon=nodefer`** (`usr/lib/bootc/kargs.d/20-kde.toml`): with fbcon's deferred takeover (Arch's
   kernels) and `quiet`, the console never draws on the framebuffer, which keeps the firmware's
   picture; KMS shows it whenever no compositor holds the screen, between SDDM's KWin and the
-  session's after the login (Lenovo's logo on the T480; Plymouth's `bgrt` theme draws Arch's logo
-  there, the firmware's being invalid). bootc applies `kargs.d` changes on updates too
+  session's after the login (Lenovo's logo on the T480, under Plymouth's own picture). bootc applies
+  `kargs.d` changes on updates too
   (`compute_new_kargs` with the booted root's, `bootc_composefs/boot.rs`).
 - **No splash** (`etc/xdg/ksplashrc`, `Engine[$i]=none`): startplasma starts `ksplashqml` unless
   `ksplashrc`'s `Engine` says otherwise, and at every login whose global theme changed (the first

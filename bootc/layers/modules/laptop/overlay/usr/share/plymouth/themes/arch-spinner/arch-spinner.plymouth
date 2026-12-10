@@ -1,0 +1,71 @@
+# Arch's logo in the middle with the spinner below it, the same on every laptop. Arch's default theme
+# (bgrt) draws the firmware's logo (the ACPI BGRT image) above the spinner instead, which the P14s
+# has and the T480 lacks. The images are the spinner theme's, whose watermark.png this overlay
+# replaces: Arch's logo at 128 px without the trademark sign, rendered from the filesystem package's
+# SVG with
+#   sed '/<path d="m23[59]/d' /usr/share/pixmaps/archlinux-logo.svg | rsvg-convert -w 128 -o watermark.png
+# two-step places each image at (screen size - image size) * alignment: the logo just above the
+# middle, the spinner below it. No key followed by "=" in these comments: plymouth-populate-initrd
+# greps the whole file for the module, image directory and fonts it copies into the initramfs.
+[Plymouth Theme]
+Name=Arch spinner
+Description=Arch's logo with the spinner below it
+ModuleName=two-step
+
+[two-step]
+Font=Adwaita Sans 12
+TitleFont=Adwaita Sans Light 30
+MonospaceFont=Adwaita Mono 12
+ImageDir=/usr/share/plymouth/themes/spinner
+DialogHorizontalAlignment=.5
+DialogVerticalAlignment=.382
+TitleHorizontalAlignment=.5
+TitleVerticalAlignment=.382
+HorizontalAlignment=.5
+VerticalAlignment=.6
+WatermarkHorizontalAlignment=.5
+WatermarkVerticalAlignment=.46
+Transition=none
+TransitionDuration=0.0
+BackgroundStartColor=0x000000
+BackgroundEndColor=0x000000
+ProgressBarBackgroundColor=0x606060
+ProgressBarForegroundColor=0xffffff
+MessageBelowAnimation=true
+
+[boot-up]
+UseEndAnimation=false
+
+[shutdown]
+UseEndAnimation=false
+
+[reboot]
+UseEndAnimation=false
+
+[updates]
+SuppressMessages=true
+ProgressBarShowPercentComplete=true
+UseProgressBar=true
+Title=Installing Updates...
+SubTitle=Do not turn off your computer
+
+[system-upgrade]
+SuppressMessages=true
+ProgressBarShowPercentComplete=true
+UseProgressBar=true
+Title=Upgrading System...
+SubTitle=Do not turn off your computer
+
+[firmware-upgrade]
+SuppressMessages=true
+ProgressBarShowPercentComplete=true
+UseProgressBar=true
+Title=Upgrading Firmware...
+SubTitle=Do not turn off your computer
+
+[system-reset]
+SuppressMessages=true
+ProgressBarShowPercentComplete=true
+UseProgressBar=true
+Title=Resetting System...
+SubTitle=Do not turn off your computer
