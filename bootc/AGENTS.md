@@ -303,6 +303,13 @@ Base layer (`layers/base`):
   initramfs, and of fsck only ext4's (the root; the arkdep recipes, with a btrfs root, have none).
   Encrypting a disk or using RAID, LVM or TPM-bound secrets needs their modules back there first, or
   the system will not find its root.
+- **Initramfs size**: 46-47 MB until the image `2026-11-15`, 82 MB since `2026-11-22`, with no
+  change of ours. dracut 111 under a newer glibc installed nothing from the kernel module
+  directories its modules take whole (`instmods =<directory>`: its fts walk with `FTS_NOSTAT`,
+  fixed by dracut-ng 40e7af01 in dracut 112), so those images had a smaller initramfs by accident
+  and booted all the same. dracut 112 brought the generic set back: about 950 more modules (DRM
+  10 MiB, SCSI 5 MiB, filesystems, HID). Each image's kernel and initramfs take 60-95 MB of the
+  ESP (the T480's: 960 MB).
 - **Memory tuning** is a hand-picked subset of `cachyos-settings` (the package itself is not
   installed: it pulls `ananicy-cpp` and gaming/NVIDIA tweaks): `sysctl.d/99-optimizations.conf`,
   zram as big as RAM, `udev/rules.d/30-zram.rules` (zswap off once zram is up) and
