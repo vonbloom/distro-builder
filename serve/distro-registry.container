@@ -15,6 +15,9 @@ ContainerName=distro-registry
 PublishPort=5000:5000
 # bootc/prune deletes old images through the API
 Environment=REGISTRY_STORAGE_DELETE_ENABLED=true
+# On SIGTERM, finish the requests under way and exit 0. Without it every stop (reboot, install,
+# bootc/prune, auto-update) left the unit failed: exit status 2. Under podman's 10 s stop timeout
+Environment=REGISTRY_HTTP_DRAINTIMEOUT=5s
 Volume=/mnt/repo/registry:/var/lib/registry:Z
 # Restart on a failing storage: the registry then answers 503 to everything. The bind mount of a
 # subdirectory of the NFS mount can go stale for good ("Stale file handle": the file server forgot
