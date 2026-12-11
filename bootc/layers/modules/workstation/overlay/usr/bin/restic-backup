@@ -1,9 +1,15 @@
 #!/usr/bin/bash
-# Back up every home and the machine's own state to its restic repository. Run as root by
-# restic-backup.timer (hourly; a backup at most once a day, only at home and on AC power) or by hand,
-# now whatever the last one: sudo restic-backup. The repository (a REST server, append-only: this
-# machine can add snapshots, never delete them; the server prunes) and its passwords come from
-# /etc/restic/env, which a machine without backups lacks:
+# Back up every home and the machine's own state to its restic repository, and look into it. As
+# root (run by a user, it asks sudo itself):
+#   restic-backup            the backup, now whatever the last one (restic-backup.timer: hourly,
+#                            a backup at most once a day, only at home and on AC power)
+#   restic-backup --due      exit 0 if a backup is due now (the timer's ExecCondition), else why not
+#   restic-backup <command>  restic <command> on the repository (restic-backup help: the commands):
+#                            snapshots, ls latest ~/Documents, mount --allow-other <directory>,
+#                            restore latest --target /var/tmp/restore --include ~/Documents/x
+# The repository (a REST server, append-only: this machine can add snapshots, never delete them;
+# the server prunes) and its passwords come from /etc/restic/env, which a machine without backups
+# lacks:
 #   RESTIC_REPOSITORY=rest:http://<server>:8000/<machine>/
 #   RESTIC_REST_USERNAME=<machine>
 #   RESTIC_REST_PASSWORD=...
@@ -19,8 +25,6 @@
 # Before the backup, a user's executable ~/.config/restic/pre-backup runs as that user, without
 # the repository's passwords (a database dump into the home, say): if it fails, the backup still
 # runs and the unit fails afterwards.
-#
-#   restic-backup --due    exit 0 if a backup is due now (the timer's ExecCondition), else say why
 
 set -euo pipefail
 
@@ -46,12 +50,41 @@ due() {
 	fi
 }
 
+# The repository and its passwords, for restic
+load_env() {
+	set -a
+	# shellcheck source=/dev/null # the machine's, outside the image
+	. "$ENV"
+	set +a
+	export RESTIC_CACHE_DIR=${CACHE_DIRECTORY:-/var/cache/restic} # the unit's CacheDirectory=
+}
+
+case ${1:-} in
+-h | --help)
+	sed -n '2,/^$/s/^# \{0,1\}//p' "$0"
+	exit
+	;;
+# Without the repository, so without sudo: restic's help, and zsh's completion of restic (cobra's),
+# which asks the command typed (restic-backup __complete <words>): through sudo, every Tab would
+# ask for the password
+help | __complete*) exec restic "$@" ;;
+esac
+((EUID == 0)) || exec sudo "$0" "$@"
 if [[ ${1:-} == --due ]]; then
 	due
 	exit
 fi
-[[ $EUID -eq 0 ]] || { echo "Run as root: sudo restic-backup" >&2; exit 1; }
 [[ -r $ENV ]] || { echo "No $ENV: this machine has no backups" >&2; exit 1; }
+
+if (($#)); then
+	# restic's own would make a snapshot of other paths, the newest: the one "latest" restores
+	if [[ $1 == backup ]]; then
+		echo "The backup is restic-backup alone, with no command" >&2
+		exit 1
+	fi
+	load_env
+	exec restic "$@"
+fi
 
 # The homes: every user's from UID 1000, as real paths (/home links to /var/home on bootc)
 users=() homes=()
@@ -104,11 +137,7 @@ for path in "${MACHINE_PATHS[@]}"; do
 	[[ -e $path ]] && paths+=("$path")
 done
 
-set -a
-# shellcheck source=/dev/null # the machine's, outside the image
-. "$ENV"
-set +a
-export RESTIC_CACHE_DIR=${CACHE_DIRECTORY:-/var/cache/restic}
+load_env
 
 # The first backup creates the repository (restic: exit code 10, no repository there)
 rc=0

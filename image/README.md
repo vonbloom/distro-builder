@@ -4,7 +4,9 @@ Frozen since 2026-10-18 (fixes only, for the P14s until it moves to bootc): the 
 built from `bootc/layers`. One exception, for that move: `restic-backup` (2026-12-11, the bootc
 workstation module's copy, `bootc/README.md`, "Backups"), whose restore will carry the P14s's home
 to bootc. Its `/etc/restic` reaches the next deployment only if `/arkdep/config` lists `etc/restic`
-in `migrate_files`.
+in `migrate_files`. Only the backup: the copy has no restic commands on the repository
+(`restic-backup snapshots`...); here they are restic itself as root with the machine's settings
+(`sudo -i`, then `set -a; . /etc/restic/env; set +a`).
 
 arkdep images of the host OS. An image is a `.tar.zst` with btrfs send streams of the read-only
 root filesystem and of `/etc` and `/var`, plus an update script. Laptops pull them with

@@ -1,0 +1,4 @@
+#compdef restic-backup
+# restic's own completion: it asks the command typed (restic-backup __complete <words>), which
+# restic-backup hands to restic without sudo
+_restic "$@"

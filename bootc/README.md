@@ -228,8 +228,9 @@ snapshots of `~/.gnupg`, and a restore puts a machine back as it was (a reinstal
 dotfiles are no substitute: they set up any machine from scratch, but hold neither data nor state.
 
 - **When:** `restic-backup.timer` tries every hour and backs up once a day, at home (the server
-  answers) and on AC power. Now, whatever the last one: `sudo restic-backup`. Each run, with what
-  it added: `journalctl -u restic-backup`. The first backup creates the repository.
+  answers) and on AC power. Now, whatever the last one: `restic-backup` (as root: run by a user,
+  it asks sudo itself). Each run, with what it added: `journalctl -u restic-backup`. The first
+  backup creates the repository.
 - **The repository** and its passwords are in `/etc/restic/env` (root, mode 600); a machine without
   it does not back up:
 
@@ -251,17 +252,25 @@ dotfiles are no substitute: they set up any machine from scratch, but hold neith
 - **Before the backup**, a user's executable `~/.config/restic/pre-backup` runs as that user, without
   the passwords in its environment: a database dump into the home, say (a database's files copied
   while it writes them may not restore). If it fails, the backup still runs and the unit fails.
-- **Restoring files**, as root with the machine's variables (`sudo -i`, then
-  `set -a; . /etc/restic/env; set +a`):
+- **Looking into them and restoring files:** `restic-backup <command>` runs a restic command on the
+  machine's repository, as root with its settings (`restic-backup help` lists the commands; Tab
+  completes them in zsh):
 
   ```sh
-  restic snapshots                                   # each day's snapshot
-  restic ls latest /var/home/roger/Documents         # what one holds (arkdep: /home/roger)
-  restic restore latest --target /var/tmp/restore --include /var/home/roger/Documents/factura.pdf
+  restic-backup snapshots                            # each day's snapshot
+  restic-backup ls latest ~/Documents                # what one holds
+  restic-backup diff <snapshot> <snapshot>           # what changed between two
+  mkdir -p /tmp/restic
+  restic-backup mount --allow-other /tmp/restic      # every snapshot as folders, until Ctrl+C
+  restic-backup restore latest --target /var/tmp/restore --include ~/Documents/factura.pdf
   ```
 
-  The files keep their owners and modes; copy them back from `/var/tmp/restore`. The REST server
-  refuses a `forget` from the machine: removing a snapshot is the server's job.
+  The mount keeps each file's permissions: a user reads their own files there and copies them back
+  as their own. A restore keeps owners and modes: copy the files back from
+  `/var/tmp/restore`. The P14s's snapshots from arkdep hold `/home/roger` (`/var/home/roger` on
+  bootc). `restic-backup backup` is refused: restic's own backup, of other paths, would become the
+  latest snapshot, the one a restore takes. The REST server refuses a `forget` from the machine:
+  removing a snapshot is the server's job.
 - The P14s's homes and state (2026-12-11): 7.7 GiB read, 4.9 GiB stored; a daily run adds what
   changed.
 
