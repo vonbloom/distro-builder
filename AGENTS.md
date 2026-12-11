@@ -10,7 +10,9 @@ subjects).
 - The build server (README) is reached over SSH as `admin`; its address is in the user's global
   CLAUDE.md. Never build on the laptops.
 - Run `ci/check` before giving the user a commit: it must pass. A shellcheck warning that is
-  intended gets a `# shellcheck disable=SCxxxx # reason` directive.
+  intended gets a `# shellcheck disable=SCxxxx # reason` directive. It checks the files git
+  tracks (`git ls-files`): `git add` new files first, or it passes without seeing them (the first
+  `restic-backup` reached GitHub with a warning that way).
 - Never add anything agent-related (Copilot, Claude, etc.) to commit messages or as a co-author.
 - Each fact lives in one file: usage in the component's `README.md`, implementation notes and
   pitfalls in its `AGENTS.md`, which imports the README.

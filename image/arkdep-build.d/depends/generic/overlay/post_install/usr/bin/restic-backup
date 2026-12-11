@@ -38,6 +38,7 @@ due() {
 	fi
 	# At home: the REST server answers (401 without the password is an answer)
 	local repository
+	# shellcheck source=/dev/null # the machine's, outside the image
 	repository=$(. "$ENV" && echo "$RESTIC_REPOSITORY")
 	if [[ $repository == rest:http* ]] && ! curl -s --max-time 10 -o /dev/null "${repository#rest:}"; then
 		echo "${repository#rest:} unreachable (away from home?): skipped"
