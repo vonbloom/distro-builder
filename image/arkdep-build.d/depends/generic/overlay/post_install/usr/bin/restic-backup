@@ -1,0 +1,129 @@
+#!/usr/bin/bash
+# Back up every home and the machine's own state to its restic repository. Run as root by
+# restic-backup.timer (hourly; a backup at most once a day, only at home and on AC power) or by hand,
+# now whatever the last one: sudo restic-backup. The repository (a REST server, append-only: this
+# machine can add snapshots, never delete them; the server prunes) and its passwords come from
+# /etc/restic/env, which a machine without backups lacks:
+#   RESTIC_REPOSITORY=rest:http://<server>:8000/<machine>/
+#   RESTIC_REST_USERNAME=<machine>
+#   RESTIC_REST_PASSWORD=...
+#   RESTIC_PASSWORD=...
+# The first backup creates the repository.
+#
+# Left out, one restic pattern per line (# starts a comment line), all of them added up:
+#   /usr/share/restic/excludes   the image's: what the system makes again by itself
+#   /etc/restic/excludes         the machine's
+#   ~/.config/restic/excludes    a user's (the dotfiles)
+# Patterns are relative to each home (to the user's own, for a user's file); an absolute one (/...)
+# in the machine's file applies as it is. A directory with a CACHEDIR.TAG is left out too.
+# Before the backup, a user's executable ~/.config/restic/pre-backup runs as that user, without
+# the repository's passwords (a database dump into the home, say): if it fails, the backup still
+# runs and the unit fails afterwards.
+#
+#   restic-backup --due    exit 0 if a backup is due now (the timer's ExecCondition), else say why
+
+set -euo pipefail
+
+ENV=/etc/restic/env
+STAMP=/var/lib/restic-backup/last  # touched after each snapshot
+MIN_AGE=$((20 * 3600))             # "once a day", for a machine used at different hours
+# The machine's own state: what a reinstall (bootc/install --restore) puts back besides the homes
+MACHINE_PATHS=(/etc/restic /etc/systemd/network /etc/nftables.d /etc/ssh /var/lib/iwd /var/lib/bluetooth)
+
+due() {
+	[[ -r $ENV ]] || { echo "No $ENV: this machine has no backups"; return 1; }
+	if [[ -f $STAMP ]] && (($(date +%s) - $(stat -c %Y "$STAMP") < MIN_AGE)); then
+		echo "Last backup $(date -r "$STAMP" '+%F %R'): not due yet"
+		return 1
+	fi
+	# At home: the REST server answers (401 without the password is an answer)
+	local repository
+	repository=$(. "$ENV" && echo "$RESTIC_REPOSITORY")
+	if [[ $repository == rest:http* ]] && ! curl -s --max-time 10 -o /dev/null "${repository#rest:}"; then
+		echo "${repository#rest:} unreachable (away from home?): skipped"
+		return 1
+	fi
+}
+
+if [[ ${1:-} == --due ]]; then
+	due
+	exit
+fi
+[[ $EUID -eq 0 ]] || { echo "Run as root: sudo restic-backup" >&2; exit 1; }
+[[ -r $ENV ]] || { echo "No $ENV: this machine has no backups" >&2; exit 1; }
+
+# The homes: every user's from UID 1000, as real paths (/home links to /var/home on bootc)
+users=() homes=()
+while IFS=: read -r name _ uid _ _ home _; do
+	((uid >= 1000 && uid < 60000)) && [[ -d $home ]] || continue
+	users+=("$name")
+	homes+=("$(realpath "$home")")
+done < <(getent passwd)
+
+status=0
+# As the user, with a clean environment and nothing of root's
+as_user() {
+	local user=$1 home=$2
+	shift 2
+	env -i PATH=/usr/local/bin:/usr/bin HOME="$home" USER="$user" LOGNAME="$user" LANG="${LANG:-C.UTF-8}" \
+		XDG_RUNTIME_DIR="/run/user/$(id -u "$user")" runuser -u "$user" -- "$@"
+}
+
+for i in "${!users[@]}"; do
+	hook=${homes[i]}/.config/restic/pre-backup
+	[[ -x $hook ]] || continue
+	echo "${users[i]}: running ~/.config/restic/pre-backup"
+	if ! as_user "${users[i]}" "${homes[i]}" timeout 15m "$hook"; then
+		echo "${users[i]}: ~/.config/restic/pre-backup failed (backing up anyway)" >&2
+		status=1
+	fi
+done
+
+# The exclusions, each pattern made absolute: one file for restic
+excludes=$(mktemp)
+trap 'rm -f "$excludes"' EXIT
+patterns() { grep -vE '^[[:space:]]*(#|$)' | sed -E 's/^[[:space:]]+|[[:space:]]+$//g' || true; }
+for i in "${!users[@]}"; do
+	home=${homes[i]}
+	{
+		[[ ! -f /usr/share/restic/excludes ]] || patterns </usr/share/restic/excludes
+		[[ ! -f /etc/restic/excludes ]] || patterns </etc/restic/excludes | grep -v '^/' || true
+	} | sed "s|^|$home/|" >>"$excludes"
+	# Read as the user: the file is theirs (a link into the dotfiles, or anywhere they choose)
+	if [[ -f $home/.config/restic/excludes ]]; then
+		as_user "${users[i]}" "$home" cat "$home/.config/restic/excludes" | patterns |
+			sed -E "s|^/+||; s|^|$home/|" >>"$excludes" ||
+			{ echo "${users[i]}: cannot read ~/.config/restic/excludes" >&2; status=1; }
+	fi
+done
+[[ ! -f /etc/restic/excludes ]] || { patterns </etc/restic/excludes | grep '^/' >>"$excludes" || true; }
+
+paths=("${homes[@]}")
+for path in "${MACHINE_PATHS[@]}"; do
+	[[ -e $path ]] && paths+=("$path")
+done
+
+set -a
+# shellcheck source=/dev/null # the machine's, outside the image
+. "$ENV"
+set +a
+export RESTIC_CACHE_DIR=${CACHE_DIRECTORY:-/var/cache/restic}
+
+# The first backup creates the repository (restic: exit code 10, no repository there)
+rc=0
+restic cat config >/dev/null 2>&1 || rc=$?
+if ((rc == 10)); then
+	echo "Creating the repository $RESTIC_REPOSITORY"
+	restic init
+fi
+
+rc=0
+# --one-file-system: not into what is mounted inside a home (an SSH or SMB mount, a USB disk)
+restic backup --one-file-system --exclude-caches --exclude-file "$excludes" "${paths[@]}" || rc=$?
+# 3: the snapshot was made, but some files could not be read (listed above)
+if ((rc == 0 || rc == 3)); then
+	mkdir -p "${STAMP%/*}"
+	touch "$STAMP"
+fi
+((rc == 0)) || status=1
+exit $status

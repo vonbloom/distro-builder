@@ -51,7 +51,7 @@ Where today's `depends/generic` would go:
 |---|---|
 | base | `base`, dracut, openssh, sudo, zsh, tmux, smartmontools, nvme-cli, fwupd, zram, nftables + `fw`, journald, locale, sysctl, the registry's client config + sigstore key |
 | module `laptop` | tlp, iwd + `80-wifi.network`, brightnessctl, wireless-regdb, `sleep.conf` (hibernation), plymouth (own theme `arch-spinner`: Arch's logo above the spinner), bluez (ready, radio off at startup) |
-| module `workstation` | distrobox + `userland-update`/`deploy-userland` (and `deploy-dotfiles`, the dotfiles of `bootc/install --dotfiles`), pass, stow, the podman cleanup and stop units (from the sway layer, 2026-11-30), `/etc/fonts/local.conf` (mounted in the boxes; from the sway layer, 2026-12-01). btrbk left on 2026-10-18; libvirt on 2026-10-20, with QEMU moved to the userland box (the test VMs) |
+| module `workstation` | distrobox + `userland-update`/`deploy-userland` (and `deploy-dotfiles`, the dotfiles of `bootc/install --dotfiles`), restic + `restic-backup` (homes and machine state to the server, since 2026-12-11), pass, stow, the podman cleanup and stop units (from the sway layer, 2026-11-30), `/etc/fonts/local.conf` (mounted in the boxes; from the sway layer, 2026-12-01). btrbk left on 2026-10-18; libvirt on 2026-10-20, with QEMU moved to the userland box (the test VMs) |
 | module `flatpak` | flatpak with Flathub (since 2026-11-30, `t480-kde`) |
 | gone with bootc | arkdep, arkane-keyring, nss-altfiles |
 

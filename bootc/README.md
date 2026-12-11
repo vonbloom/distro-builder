@@ -8,8 +8,8 @@ schedules. Implementation notes and pitfalls: `AGENTS.md` in this directory.
 
 - `layers/`: what goes into the images, one directory per layer (`docs/layers.md`): `base` (boot,
   administration, the registry and bootc updates), `modules/laptop` (power, Wi-Fi, Bluetooth),
-  `modules/workstation` (the userland box, podman) and `modules/flatpak`, `desktop/sway` and
-  `desktop/kde`, and `host/<host>` (hardware, hostname). Each has a `packages.list` and an
+  `modules/workstation` (the userland box, podman, backups) and `modules/flatpak`, `desktop/sway`
+  and `desktop/kde`, and `host/<host>` (hardware, hostname). Each has a `packages.list` and an
   `overlay/` (files copied to `/`); a host's `layers.list` names the layers of its image in order.
   A variant of a machine is a host of its own that names the machine's directory among its layers
   (`t480-kde`: `host/t480` with `desktop/kde` instead of `desktop/sway`). Taken from the arkdep
@@ -217,6 +217,54 @@ What the sway layer sets up for the user (the arkdep images have the same; the K
   containers; never containers or volumes.
 - The journal is capped at 1 GiB.
 
+## Backups
+
+`restic-backup` (workstation module, so the KDE image too) backs up every home and the machine's
+own state (`/etc/restic`, `/etc/systemd/network`, `/etc/nftables.d`, `/etc/ssh`, `/var/lib/iwd`,
+`/var/lib/bluetooth`) to the machine's [restic](https://restic.net) repository on a REST server
+(restic's `rest-server`, append-only: a machine adds snapshots and can never delete one; the server
+forgets and prunes them, and reports a machine that stopped backing up). It replaces btrbk's local
+snapshots of `~/.gnupg`, and a restore puts a machine back as it was (a reinstall, a new disk). The
+dotfiles are no substitute: they set up any machine from scratch, but hold neither data nor state.
+
+- **When:** `restic-backup.timer` tries every hour and backs up once a day, at home (the server
+  answers) and on AC power. Now, whatever the last one: `sudo restic-backup`. Each run, with what
+  it added: `journalctl -u restic-backup`. The first backup creates the repository.
+- **The repository** and its passwords are in `/etc/restic/env` (root, mode 600); a machine without
+  it does not back up:
+
+  ```sh
+  RESTIC_REPOSITORY=rest:http://<server>:8000/<machine>/
+  RESTIC_REST_USERNAME=<machine>
+  RESTIC_REST_PASSWORD=<the machine's password on the server>
+  RESTIC_PASSWORD=<the repository's password>
+  ```
+
+  Both passwords are needed to restore: keep them somewhere other than the machine.
+- **Left out:** what the system makes again by itself (`/usr/share/restic/excludes`: `.cache`, the
+  trash, the boxes' and containers' storage, the browsers' and VS Code's caches under `.config`),
+  every directory with a `CACHEDIR.TAG`, and what the machine (`/etc/restic/excludes`) and each user
+  (`~/.config/restic/excludes`, the dotfiles' `restic` package) add: restic patterns, one per line,
+  relative to each home (absolute ones only in the machine's file). A pattern ending in `/*` leaves
+  out a directory's contents, never a file of that name (`Projectes/*/build/*` keeps the script
+  `bootc/build`).
+- **Before the backup**, a user's executable `~/.config/restic/pre-backup` runs as that user, without
+  the passwords in its environment: a database dump into the home, say (a database's files copied
+  while it writes them may not restore). If it fails, the backup still runs and the unit fails.
+- **Restoring files**, as root with the machine's variables (`sudo -i`, then
+  `set -a; . /etc/restic/env; set +a`):
+
+  ```sh
+  restic snapshots                                   # each day's snapshot
+  restic ls latest /var/home/roger/Documents         # what one holds (arkdep: /home/roger)
+  restic restore latest --target /var/tmp/restore --include /var/home/roger/Documents/factura.pdf
+  ```
+
+  The files keep their owners and modes; copy them back from `/var/tmp/restore`. The REST server
+  refuses a `forget` from the machine: removing a snapshot is the server's job.
+- The P14s's homes and state (2026-12-11): 7.7 GiB read, 4.9 GiB stored; a daily run adds what
+  changed.
+
 ## The KDE image (`t480-kde`)
 
 The T480 with KDE Plasma instead of sway (`desktop/kde`), and Flatpak (`modules/flatpak`); the
@@ -405,8 +453,9 @@ the installer ISO (`cow_spacesize=2G`), `bootc/install` downloaded from GitHub:
   `resume=` with `--karg`, and they survive `bootc upgrade` (rehearsal). Hibernation: not tested.
 - `arkdep-diff`. Done: `notify-image`, the status page, updates (`bootc-update.timer`) and the
   waybar indicator. btrbk is not in the bootc images (2026-10-18): its `snapshot_dir
-  /arkdep/snapshots` does not exist there and the T480's home is ext4; a backup of the home to the
-  server replaces its local snapshots of `~/.gnupg` (`docs/todo.md`).
+  /arkdep/snapshots` does not exist there and the T480's home is ext4; the backups of the homes to
+  the server (`restic-backup`, 2026-12-11, [above](#backups)) replace its local snapshots of
+  `~/.gnupg`.
 - The root is ext4 with fs-verity since 2026-10-18 (the T480 reinstalled), a filesystem upstream's
   CI covers; btrfs, "expected to work but not tested", had worked here but hit a kernel fs-verity
   bug with compressed extents.

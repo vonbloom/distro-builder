@@ -1,0 +1,12 @@
+[Unit]
+Description=Back up to the restic repository once a day, when at home
+
+[Timer]
+# Hourly, so a laptop that was away, off or on battery catches up within the hour of coming back;
+# restic-backup --due lets one backup a day through. An elapse missed during suspend fires on resume
+OnBootSec=15min
+OnCalendar=hourly
+RandomizedDelaySec=10min
+
+[Install]
+WantedBy=timers.target

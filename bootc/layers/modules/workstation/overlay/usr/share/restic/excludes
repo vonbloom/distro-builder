@@ -1,0 +1,20 @@
+# Left out of every home by restic-backup: what the system and the apps make again by themselves.
+# Patterns relative to each home (restic's syntax: *, ** for any number of directories, ?). A
+# pattern ending in /* leaves out a directory's contents only, never a file of that name. The
+# machine's additions go to /etc/restic/excludes, a user's to ~/.config/restic/excludes; a directory
+# with a CACHEDIR.TAG is left out too.
+.cache
+.local/share/Trash
+# The boxes and the containers (rootless podman): deploy-userland and the devcontainers make them
+# again. Their files belong to subordinate UIDs
+.local/share/containers
+# Caches that Chromium and Electron apps (Brave, VS Code) keep in their profile under .config
+.config/**/Cache/*
+.config/**/Code Cache/*
+.config/**/GPUCache/*
+.config/**/CacheStorage/*
+.config/**/CachedData/*
+.config/**/ScriptCache/*
+.config/**/GrShaderCache/*
+.config/**/GraphiteDawnCache/*
+.config/**/ShaderCache/*

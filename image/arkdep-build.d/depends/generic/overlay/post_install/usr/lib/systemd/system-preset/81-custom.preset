@@ -20,6 +20,8 @@ enable virtlogd.socket
 
 # Timers
 enable btrbk.timer
+# Backups (restic-backup): nothing until the machine has /etc/restic/env
+enable restic-backup.timer
 # Monthly scrub of the whole btrfs filesystem (instance "-" is /, any mount point scrubs all of it)
 enable btrfs-scrub@.timer -
 # Weekly TRIM: ext4 (the T480's /home) is mounted without discard

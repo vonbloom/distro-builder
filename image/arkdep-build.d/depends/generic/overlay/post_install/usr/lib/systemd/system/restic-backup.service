@@ -1,0 +1,17 @@
+[Unit]
+Description=Back up the homes and the machine's state to its restic repository
+Documentation=man:restic(1)
+# A machine without a repository (/etc/restic/env) never backs up; on battery, wait for AC power
+ConditionPathExists=/etc/restic/env
+ConditionACPower=true
+
+[Service]
+Type=oneshot
+# Skipped, not failed, when the last backup is recent or the server is out of reach (away from home)
+ExecCondition=/usr/bin/restic-backup --due
+ExecStart=/usr/bin/restic-backup
+CacheDirectory=restic
+StateDirectory=restic-backup
+Nice=19
+IOSchedulingClass=idle
+CPUSchedulingPolicy=batch

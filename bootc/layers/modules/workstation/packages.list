@@ -4,3 +4,5 @@ pass
 stow
 # notify-send: deploy-userland's "Sistema a punt"
 libnotify
+# Backups of the homes and the machine's state (restic-backup)
+restic

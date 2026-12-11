@@ -275,6 +275,8 @@
 
 The arkdep recipes have the same files (`image/arkdep-build.d/depends/generic` and `depends/sway`,
 the scripts in `/usr/local/bin` there): a fix the P14s needs while it runs arkdep goes to both.
+`restic-backup` (its script in `/usr/bin` there too, units and excludes) is a byte-for-byte copy of
+the workstation module's: change both.
 
 Base layer (`layers/base`):
 

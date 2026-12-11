@@ -21,6 +21,8 @@ nss-altfiles
 nvme-cli
 openssh
 pass
+# Backups of the homes and the machine's state (restic-backup, the bootc workstation module's)
+restic
 plymouth
 podman
 pv

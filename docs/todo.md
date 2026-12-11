@@ -1,5 +1,29 @@
 # TODO
 
+## The P14s to bootc
+
+The last arkdep machine (`docs/layers.md`). No in-place migration: its home is inside the btrfs
+root, and `bootc/install` wants an ext4 root, a swap partition and a home partition. The way
+(decided 2026-12-11): back it up with `restic-backup`, `install --disk`, restore.
+
+- [x] `restic-backup` in the workstation module and, as the frozen recipe's one exception, in the
+      arkdep one (2026-12-11; `bootc/README.md`, "Backups"). The server's side is in the homelab
+      repository.
+- [ ] The P14s backing up: an arkdep image with `restic-backup` deployed, `/etc/restic/env`, and
+      `etc/restic` in `migrate_files` of `/arkdep/config`. The T480 too.
+- [ ] `bootc/install --restore <repository>` (with `--disk`; `--dotfiles` stays for a new machine):
+      restic on the ISO, the passwords asked (or files), the newest snapshot of the machine's host
+      restored into the new home partition (from `/home/<user>` on arkdep, `/var/home/<user>` on
+      bootc) and the machine state into the new `/etc` and `/var` before the first boot; then
+      `deploy-userland` makes the boxes again. `iso/test-install` against a local `rest-server`.
+      Rehearse on the T480 first.
+- [ ] A `p14s` bootc image: the registry has only `2026-10-07` and `2026-10-08`, from before the
+      layers. Build it (`build-bootc@p14s`) and add it to `BOOTC_RECIPES`.
+- [ ] Hibernation on bootc (a swap partition and `resume=`): never tried; the P14s uses it.
+- [ ] Then: `restic-backup` once more, `install --disk /dev/nvme0n1 --restore ...`, the
+      development databases created again from their pre-backup dumps; afterwards the arkdep
+      recipes, `install-arkdep` on the ISO and the arkdep parts of the docs go.
+
 ## Boot time (P14s)
 
 Measured 2026-10-07: 31.6 s = 16.1 s firmware + 3.5 s loader + 0.9 s kernel + 7.5 s initrd +

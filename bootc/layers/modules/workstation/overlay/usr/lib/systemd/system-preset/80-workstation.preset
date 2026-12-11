@@ -1,0 +1,3 @@
+# Backups of the homes and the machine's state (restic-backup): it does nothing until the machine
+# has a repository, /etc/restic/env
+enable restic-backup.timer
