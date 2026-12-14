@@ -38,7 +38,7 @@ chosen so that the player does not depend on a user session; PipeWire is install
 | Layer | Content | Images |
 |---|---|---|
 | base | What every machine needs to boot and be administered | `base-v3` (laptops), `base` (x86-64 generic: the thin client) |
-| desktop | Session and graphical environment | `sway`, `kde` (since 2026-11-30, `t480-kde`), `cinnamon` |
+| desktop | Session and graphical environment | `sway`, `mango` (a trial on top of `sway`, since 2026-12-14, `p14s-mango`), `kde` (since 2026-11-30, `t480-kde`), `cinnamon` |
 | host | The hardware and the use of one machine | `p14s`, `t480`, `s920` |
 
 Every machine is unique, so the third layer is the host itself. What repeats between hosts goes

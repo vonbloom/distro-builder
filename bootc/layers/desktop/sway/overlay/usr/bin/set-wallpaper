@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+# Usage: set-wallpaper <image>
+# Shows an image as the wallpaper of every monitor (pickwall, wallpaper-menu). sway draws it by
+# itself; mango (desktop/mango) has no wallpaper of its own: swaybg, in a transient user unit that
+# outlives the caller and goes with the session.
+
+set -uo pipefail
+
+img=${1:?Usage: set-wallpaper <image>}
+
+if [[ -z ${MANGO_INSTANCE_SIGNATURE:-} ]]; then
+	exec swaymsg "output * bg \"$img\" fill"
+fi
+
+mapfile -t old < <(systemctl --user list-units --plain --no-legend 'wallpaper-*.service' | cut -d' ' -f1)
+systemd-run --user --quiet --collect --unit="wallpaper-$(date +%s%N)" \
+	--property=PartOf=graphical-session.target swaybg --mode fill --image "$img" || exit 1
+# The previous one goes once the new one is drawn, or the background would show in between
+sleep 1
+((${#old[@]} == 0)) || systemctl --user stop "${old[@]}"

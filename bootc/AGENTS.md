@@ -523,6 +523,34 @@ Sway layer (`layers/desktop/sway`):
   right-side modules in both lists. Test a change with `waybar -c <copy>/config.jsonc` (rewrite the
   absolute include path to the copy).
 
+Mango layer (`layers/desktop/mango`, the `p14s-mango` image, since 2026-12-14, a trial):
+
+- On top of the sway layer, not beside it: a trial leaves the daily images' layer almost alone. If
+  mango stays, what both share leaves `desktop/sway` for a module, as podman's units did for KDE.
+- The session: mango imports its environment and starts its package's `mango-session.target`, whose
+  drop-in wants `sway-session.target`, where the sway layer's units hang. On its way out mango stops
+  `graphical-session.target` without waiting: waybar can lose the display first and stay "failed"
+  until the next login, which starts it as usual.
+- The sway layer's scripts that talk to the compositor tell mango by `MANGO_INSTANCE_SIGNATURE`
+  (`set-wallpaper`, `power-menu`), so they also work when sway is started from this image. Its
+  waybar then lacks the workspaces: `config.jsonc` is mango's.
+- Waybar rather than mangobar (0.2.3, 2026-12-14): Waybar 0.16 has `mango/*` modules, and mangobar
+  has no tooltips, no JSON output for custom modules (the class and tooltip of our three
+  indicators), no temperature module, and only an AUR `-git` package.
+- `disable_monitor` does not survive a config reload (`reapply_monitor_rules` turns every output on
+  again, and `auto_reload_config` reloads on each save): hence the `exec=` line that checks the lid.
+  `exec` runs before the rules are applied, but `mmsg`'s request waits for the event loop, after
+  them.
+- The config: a value has 255 bytes at most; a `bind`'s arguments are split at commas; with two
+  equal binds the first one wins and `mango -p` exits 1. A `source_optional` file is watched only if
+  its directory exists when the config is read.
+- Tested in a container with systemd (the userland image, the two layers' packages and overlays),
+  `WLR_BACKENDS=headless WLR_HEADLESS_OUTPUTS=3` and the render node: the units, the shortcuts (a
+  virtual keyboard with the `es` keymap; `wtype -M logo -k` does not trigger binds, its keycodes are
+  its own), the rules, `wtype`'s text, the lock, the exit, and sway from the same image. The
+  container needs a machine-id before its first boot (`systemd-machine-id-setup`), or dbus-broker
+  fails. Not testable there: the lid, the monitors by serial number, the touchpad, suspend.
+
 KDE layer (`layers/desktop/kde`, the `t480-kde` image, since 2026-11-30):
 
 - **Presets**: `70-kde.preset` sorts before the laptop module's and the base layer's (first match

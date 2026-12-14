@@ -18,6 +18,15 @@ confirm() {
 	[[ $(menu "$1?" "Sí" "No") == "Sí" ]]
 }
 
+# mango stops the session's units by itself on its way out
+exit_session() {
+	if [[ -n ${MANGO_INSTANCE_SIGNATURE:-} ]]; then
+		mmsg dispatch quit
+	else
+		systemctl --user stop sway-session.target && swaymsg exit
+	fi
+}
+
 choice=$(menu "Sessió" \
 	"$THEME  Mode clar / fosc" \
 	"$LOCK  Bloca" \
@@ -31,7 +40,7 @@ choice=$(menu "Sessió" \
 case $choice in
 "$THEME"*) darkman toggle ;;
 "$LOCK"*) swaylock -f -c 000000 ;;
-"$LOGOUT"*) confirm "Surt de la sessió" && systemctl --user stop sway-session.target && swaymsg exit ;;
+"$LOGOUT"*) confirm "Surt de la sessió" && exit_session ;;
 "$SUSPEND"*) systemctl suspend ;;
 "$HIBERNATE"*) systemctl hibernate ;;
 "$REBOOT"*) confirm "Reinicia" && systemctl reboot ;;

@@ -3,14 +3,15 @@
 [bootc](https://github.com/bootc-dev/bootc) images of the hosts, in place of arkdep's, based on the
 Arch image of [bootcrew/mono](https://github.com/bootcrew/mono). The T480 runs bootc since
 2026-10-08 (`t480`; `t480-kde`, the same machine with KDE Plasma, is built by hand) and the P14s
-since 2026-12-14 (`p14s`); `../install` sets the schedules, weekly for both. Implementation notes
-and pitfalls: `AGENTS.md` in this directory.
+since 2026-12-14 (`p14s`; `p14s-mango`, with mangowm, by hand too); `../install` sets the schedules,
+weekly for both. Implementation notes and pitfalls: `AGENTS.md` in this directory.
 
 - `layers/`: what goes into the images, one directory per layer (`docs/layers.md`): `base` (boot,
   administration, the registry and bootc updates), `modules/laptop` (power, Wi-Fi, Bluetooth),
-  `modules/workstation` (the userland box, podman, backups) and `modules/flatpak`, `desktop/sway`
-  and `desktop/kde`, and `host/<host>` (hardware, hostname). Each has a `packages.list` and an
-  `overlay/` (files copied to `/`); a host's `layers.list` names the layers of its image in order.
+  `modules/workstation` (the userland box, podman, backups) and `modules/flatpak`, `desktop/sway`,
+  `desktop/mango` (on top of `desktop/sway`) and `desktop/kde`, and `host/<host>` (hardware,
+  hostname). Each has a `packages.list` and an `overlay/` (files copied to `/`); a host's
+  `layers.list` names the layers of its image in order.
   A variant of a machine is a host of its own that names the machine's directory among its layers
   (`t480-kde`: `host/t480` with `desktop/kde` instead of `desktop/sway`). Taken from the arkdep
   recipes on 2026-10-18 (`image/arkdep-build.d`, which no machine runs since 2026-12-14).
@@ -410,6 +411,34 @@ KDE session runs Brave or VS Code:
    (one per app: `application = brave`, VS Code's...).
 2. On KDE, store each with the same label and attributes, pasting its secret:
    `secret-tool store --label='<label>' xdg:schema chrome_libsecret_os_crypt_password_v2 application <app>`.
+
+## Trying mangowm (`p14s-mango`)
+
+The P14s with [mangowm](https://mangowm.github.io) in place of sway: logging in on tty1 starts
+mango. `desktop/mango` goes on top of `desktop/sway`, whose session it uses as it is (waybar, rofi's
+menus, mako, the lock, the light and dark themes, the portals), so sway is still in the image: if
+mango fails, log in on tty2 and run `sway`.
+
+Build it on the server with `sudo systemctl start build-bootc@p14s-mango`, or from the status page.
+It has no weekly build: a machine that follows it gets no updates until the next one by hand. Then,
+on the P14s (the home is the same):
+
+```sh
+sudo bootc switch <server>:5000/p14s-mango:latest   # back: <server>:5000/p14s:latest
+systemctl reboot
+```
+
+The shortcuts are sway's (`$mod+F1` lists them), except:
+
+- **Workspaces** are mango's tags: each monitor has its own ten, so `$mod+2` changes only the focused
+  monitor. `$mod+Tab`, or four fingers up on the touchpad, shows them all.
+- **Layouts** replace sway's containers, one per tag: `$mod+e` main window and stack, `$mod+s` a
+  scrolling strip, `$mod+w` tabs, `$mod+n` the next one. `$mod+b` and `$mod+v` choose the split only
+  in the `dwindle` layout, the closest to sway's. There is no focus on a parent container
+  (`$mod+a`), and `$mod+space` goes to the previous window.
+
+Options to try go in `~/.config/mango/local.conf`, without building anything (the header of
+`/etc/mango/config.conf` says how): `animations=0`, `border_px=2`, `blur=1`...
 
 ## Building and testing on a workstation
 

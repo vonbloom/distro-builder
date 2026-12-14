@@ -1,0 +1,83 @@
+#!/usr/bin/env bash
+# Keyboard shortcuts menu (rofi) of the mango session, opened by $mod+F1 (the sway layer's keys-menu
+# reads sway's config). Lists the bindings of the config mango reads (and the files it includes),
+# each with the Catalan description of the "#:" line above it, or its command when it has none.
+# Choosing an entry runs it, unless it groups several commands.
+
+set -uo pipefail
+
+# The config mango reads, in its own lookup order
+config=/etc/mango/config.conf
+user_config=$HOME/.config/mango/config.conf
+[[ -f $user_config ]] && config=$user_config
+
+# Main config followed by the files it includes
+files=("$config")
+while read -r f; do
+	f=${f/#\~/$HOME}
+	[[ -f $f ]] && files+=("$f")
+done < <(sed -nE 's/^source(_optional)?=//p' "$config")
+
+# keys <TAB> description <TAB> command (empty when the keys of an entry run different commands)
+entries=$(awk '
+function key(mods, k,   parts, n, i, p, out) {
+	n = split(mods, parts, "+")
+	for (i = 1; i <= n; i++) {
+		p = toupper(parts[i])
+		if (p == "NONE") continue
+		out = out (p == "SUPER" ? "Win" : substr(p, 1, 1) tolower(substr(p, 2))) "+"
+	}
+	if (k in names) k = names[k]; else if (length(k) == 1) k = toupper(k)
+	return out k
+}
+function add(k, d, c) {
+	if (d in idx) { n = idx[d]; keys[n] = keys[n] "\n" k; if (cmds[n] != c) cmds[n] = ""; return }
+	idx[d] = ++count; keys[count] = k; descs[count] = d; cmds[count] = c
+}
+BEGIN {
+	split("Return Enter Escape Esc space Espai minus - Left ← Right → Up ↑ Down ↓ Tab Tab", a, " ")
+	for (i = 1; i in a; i += 2) names[a[i]] = a[i + 1]
+	names["Print"] = "Impr Pant"; names["btn_left"] = "clic esquerre"; names["btn_right"] = "clic dret"
+	names["XF86AudioMute"] = "Silenci"; names["XF86AudioMicMute"] = "Silenci micro"
+	names["XF86AudioLowerVolume"] = "Volum −"; names["XF86AudioRaiseVolume"] = "Volum +"
+	names["XF86MonBrightnessDown"] = "Brillantor −"; names["XF86MonBrightnessUp"] = "Brillantor +"
+}
+FNR == 1 { mode = "default"; desc = "" }
+/^#:/ { desc = $0; sub(/^#:[ \t]*/, "", desc); next }
+/^[ \t]*$/ { desc = ""; next }
+/^key_mode=/ { mode = substr($0, 10); next }
+mode != "default" { next }
+/^(bind[a-z]*|mousebind)=/ {
+	line = $0
+	sub(/^[a-z]*=/, "", line)
+	split(line, f, ",")
+	cmd = substr(line, length(f[1]) + length(f[2]) + 3)
+	add(key(f[1], f[2]), desc == "" ? cmd : desc, $0 ~ /^mousebind/ ? "" : cmd)
+}
+END {
+	for (n = 1; n <= count; n++) {
+		# Win+1 ... Win+0 (same prefix, one digit each): "Win+1…0"
+		m = split(keys[n], ks, "\n")
+		if (m > 2) {
+			prefix = substr(ks[1], 1, length(ks[1]) - 1); same = 1
+			for (i = 1; i <= m; i++)
+				if (substr(ks[i], 1, length(ks[i]) - 1) != prefix || substr(ks[i], length(ks[i])) !~ /^[0-9]$/) same = 0
+			if (same) keys[n] = prefix substr(ks[1], length(ks[1])) "…" substr(ks[m], length(ks[m]))
+		}
+		gsub("\n", " / ", keys[n])
+		printf "%s\t%s\t%s\n", keys[n], descs[n], cmds[n]
+	}
+}' "${files[@]}")
+
+[[ -n $entries ]] || exit 0
+
+# Pango markup, keys in a monospace column (awk counts characters, not bytes: arrows are UTF-8)
+choice=$(awk -F'\t' '
+function esc(s) { gsub(/&/, "\\&amp;", s); gsub(/</, "\\&lt;", s); gsub(/>/, "\\&gt;", s); return s }
+{ k[NR] = $1; d[NR] = $2; if (length($1) > w) w = length($1) }
+END { for (i = 1; i <= NR; i++) printf "<tt>%s%*s</tt>  %s\n", esc(k[i]), w - length(k[i]), "", esc(d[i]) }
+' <<<"$entries" | rofi -dmenu -i -no-custom -markup-rows -format i -p "Dreceres" \
+	-theme-str 'window { width: 900px; } listview { lines: 14; }') || exit 0
+
+cmd=$(sed -n "$((choice + 1))p" <<<"$entries" | cut -f3)
+[[ -n $cmd ]] && mmsg dispatch "$cmd" >/dev/null

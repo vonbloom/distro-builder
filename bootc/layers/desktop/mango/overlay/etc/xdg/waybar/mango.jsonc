@@ -1,0 +1,24 @@
+// -*- mode: jsonc -*-
+// What mango's bars have in place of the sway modules of bar.jsonc
+{
+    "modules-left": [
+        "mango/workspaces",
+        "mango/layout",
+        "mango/keymode",
+        "mango/window"
+    ],
+    "mango/workspaces": {
+        // Each monitor has its own ten tags
+        "hide-empty": true,
+        "on-click": "activate",
+        "on-click-right": "toggle",
+        "overview-label": "󰕮"
+    },
+    "mango/keymode": {
+        "format": "<span style=\"italic\">{}</span>",
+        "format-default": ""
+    },
+    "mango/window": {
+        "max-length": 80
+    }
+}

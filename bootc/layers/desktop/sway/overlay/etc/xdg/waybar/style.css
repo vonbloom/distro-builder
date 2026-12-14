@@ -63,7 +63,9 @@ button:hover {
     background: rgba(0, 0, 0, 0.2);
 }
 
-#workspaces button.focused {
+/* .focused: sway's; .active: mango's */
+#workspaces button.focused,
+#workspaces button.active {
     background-color: #64727D;
     box-shadow: inset 0 -3px #ffffff;
 }
@@ -72,7 +74,8 @@ button:hover {
     background-color: #eb4d4b;
 }
 
-#mode {
+#mode,
+#keymode {
     background-color: #64727D;
     box-shadow: inset 0 -3px #ffffff;
 }
@@ -93,6 +96,8 @@ button:hover {
 #custom-music,
 #tray,
 #mode,
+#keymode,
+#layout,
 #idle_inhibitor,
 #scratchpad,
 #power-profiles-daemon,
