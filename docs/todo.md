@@ -20,11 +20,20 @@ root, and `bootc/install` wants an ext4 root, a swap partition and a home partit
       host's restic, a local repository): accounts with their UID, groups and password, homes from
       `/home` and `/var/home` with their owner and mode, host keys only, the file installed, an
       empty repository, a wrong password, a "no", the backups held until it ends.
-- [ ] `--setup` on a real machine: the T480 first (back it up, `install --disk`, `--setup`), with
-      its user's agreement.
-- [ ] A `p14s` bootc image: the registry has only `2026-10-07` and `2026-10-08`, from before the
-      layers. Build it (`build-bootc@p14s`) and add it to `BOOTC_RECIPES`.
-- [ ] Hibernation on bootc (a swap partition and `resume=`): never tried; the P14s uses it.
+- [x] Rehearsal in a VM with the P14s's own snapshot (2026-12-14, instead of wiping the T480): the
+      `p14s` image from that day's ISO (85 s), `--setup` from the server (7.7 GiB in 85 s), the home
+      as in the snapshot, network keys, SSH host key, Wi-Fi and firewall back, no failed unit, sway
+      with the restored home, and `--export` to a LUKS disk of 8 GB (5.2 GiB, read back). Two things
+      for another one: no backup may run there (mask `restic-backup.timer` and `.service` before the
+      first boot, or its snapshot becomes the laptop's newest) and no network after the restore (the
+      same WireGuard keys). Left out of the backup, so missing afterwards: Claude Code's binary
+      (`~/.local/bin/claude` points to nothing: install it again) and the containers' volumes.
+- [x] A `p14s` bootc image from the layers: `2026-12-14`, signed, install test passed
+      (the desktop test is Plasma's only). No update test yet: the next build makes the first (the
+      unsigned October images were deleted, an update to one is refused and failed that test).
+- [ ] Add `p14s` to `BOOTC_RECIPES`, for a weekly build.
+- [ ] Hibernation on bootc (a swap partition and `resume=`): resumes in a VM (2026-12-14: same boot,
+      memory kept; the virtual screen stayed black, which says nothing of the P14s's). To try on it.
 - [ ] Then: `sudo restic-backup` once more and an `--export` to a USB stick (2026-12-14; the arkdep
       copy has no `--export`: run the one of this checkout, under `bootc/layers/modules/
       workstation/overlay/usr/bin`), what is wanted of the directories left out (`~/Baixades`),
