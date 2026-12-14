@@ -1,9 +1,9 @@
 # Prospect: layered images for every machine (a thin client included)
 
 Exploration (2026-10-09). It extends the "Layered images" item of `todo.md` (bootc builds) with
-what a third kind of machine needs. The goal is bootc everywhere; arkdep goes once the P14s runs
-bootc. Since 2026-10-18 the bootc images are built from these layers (`bootc/layers`, below in
-Order); the thin client is not there yet.
+what a third kind of machine needs. The goal is bootc everywhere; both laptops run it since
+2026-12-14, and arkdep goes (`todo.md`). Since 2026-10-18 the bootc images are built from these
+layers (`bootc/layers`, below in Order); the thin client is not there yet.
 
 ## Why a thin client
 
@@ -127,9 +127,9 @@ to a user account. PulseAudio is fine; upstream it is in maintenance mode.
 Changed on 2026-10-18: the bootc side skipped phase 1 and went to the layers directly
 (`bootc/layers`: `base`, `modules/laptop`, `modules/workstation`, `desktop/sway`, `host/<host>`,
 applied in order by `bootc/apply-layers` in the one Containerfile, the same packages and files as
-the recipes), and `image/arkdep-build.d` is frozen for the P14s. The thin client needs no arkdep
-recipe: it becomes `bootc/layers/host/s920` plus `desktop/cinnamon` and the audio modules. Left
-from phase 2: an image per layer in the registry. The original plan:
+the recipes), and `image/arkdep-build.d` was frozen until the P14s moved. The thin client needs no
+arkdep recipe: it becomes `bootc/layers/host/s920` plus `desktop/cinnamon` and the audio modules.
+Left from phase 2: an image per layer in the registry. The original plan:
 
 1. **Phase 1, in today's recipe format.** It works for both arkdep and bootc
    (`bootc/build-recipe.sh` replays the recipe), so the thin client does not have to wait for the

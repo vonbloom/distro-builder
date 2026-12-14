@@ -1,13 +1,13 @@
 # Installer ISO (`iso/`)
 
-A live Arch ISO (Arch's `releng` profile) with podman and the bootc installer (`/root/install`,
-from `bootc/install`), plus `arkdep` and its installer (`/root/install-arkdep`) until the P14s
-leaves arkdep. Each installs the newest image straight from the build server (the registry, or
-the arkdep repository). The ISO does not contain an image, so it stays small (~1.7 GB) and never
-installs an outdated system; it does need the LAN (cable, or Wi-Fi joined from the installer).
-Nothing is downloaded from the Arch mirrors or GitHub during the installation: the registry's
-client config and the sigstore key are on the ISO (only the user's dotfiles, with `--dotfiles`,
-come from their repository).
+A live Arch ISO (Arch's `releng` profile) with podman and the bootc installer (`/root/install`, from
+`bootc/install`), plus `arkdep` and its installer (`/root/install-arkdep`), no longer used and to be
+removed (`docs/todo.md`). Each installs the newest image straight from the build server (the
+registry, or the arkdep repository). The ISO does not contain an image, so it stays small (~1.7 GB)
+and never installs an outdated system; it does need the LAN (cable, or Wi-Fi joined from the
+installer). Nothing is downloaded from the Arch mirrors or GitHub during the installation: the
+registry's client config and the sigstore key are on the ISO (only the user's dotfiles, with
+`--dotfiles`, come from their repository).
 
 ## Building
 

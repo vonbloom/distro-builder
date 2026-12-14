@@ -2,9 +2,10 @@
 
 ## The P14s to bootc
 
-The last arkdep machine (`docs/layers.md`). No in-place migration: its home is inside the btrfs
-root, and `bootc/install` wants an ext4 root, a swap partition and a home partition. The way
-(decided 2026-12-11): back it up with `restic-backup`, `install --disk`, `restic-backup --setup`.
+The last arkdep machine (`docs/layers.md`), on bootc since 2026-12-14. No in-place migration: its
+home was inside the btrfs root, and `bootc/install` wants an ext4 root, a swap partition and a home
+partition. The way (decided 2026-12-11): back it up with `restic-backup`, `install --disk`,
+`restic-backup --setup`.
 
 - [x] `restic-backup` in the workstation module and, as the frozen recipe's one exception, in the
       arkdep one (2026-12-11; `bootc/README.md`, "Backups"). The server's side is in the homelab
@@ -27,20 +28,43 @@ root, and `bootc/install` wants an ext4 root, a swap partition and a home partit
       for another one: no backup may run there (mask `restic-backup.timer` and `.service` before the
       first boot, or its snapshot becomes the laptop's newest) and no network after the restore (the
       same WireGuard keys). Left out of the backup, so missing afterwards: Claude Code's binary
-      (`~/.local/bin/claude` points to nothing: install it again) and the containers' volumes.
+      (`~/.local/bin/claude` points to nothing: the dotfiles' `claude` hook installs it again since
+      2026-12-14) and the containers' volumes.
 - [x] A `p14s` bootc image from the layers: `2026-12-14`, signed, install test passed
       (the desktop test is Plasma's only). No update test yet: the next build makes the first (the
       unsigned October images were deleted, an update to one is refused and failed that test).
-- [ ] Add `p14s` to `BOOTC_RECIPES`, for a weekly build.
+- [x] The move (2026-12-14): `restic-backup`, an `--export` to a USB stick, `install --disk`,
+      `--setup`. Home, accounts, network keys, Wi-Fi and firewall back, no failed unit. What the
+      rehearsal had not shown, put right by hand the same day:
+      - `~/.gnupg` came back empty, in every snapshot from arkdep: it was a btrfs subvolume there
+        (btrbk's), another filesystem for the backup (`bootc/README.md`, Backups, "Left out"). The
+        keys came from the stick, where the dotfiles' `export` hook had left `gpg-backup`'s copy.
+        On bootc it is a plain directory, in the backup since the first one after restoring them.
+      - No userland boxes at the first login: the home came from before the dotfiles' `userland`
+        package was linked there, so it had no `~/.config/userland.conf`. Hence the `./install`
+        after a restore (`bootc/README.md`, "Putting a machine back").
+      - `~/Baixades`, left out of the backup, was missing, and at the login `xdg-user-dirs-update`
+        pointed `XDG_DOWNLOAD_DIR` at the home itself. Since then only its contents are left out.
+      - Lost: what `~/Baixades` had and the zsh history, then in `~/.cache` (the dotfiles moved it
+        to `~/.local/state`, in the backup, the same day).
+      - The development databases, from their pre-backup dump: every row back. Their data directory
+        was in the backup too, copied while PostgreSQL ran: not used.
+- [ ] `p14s` built weekly: in `install`'s default `BOOTC_RECIPES` since 2026-12-14. Left: run
+      `install` on the server with it, and see the first build through, which makes the recipe's
+      first update test, and the P14s's first update by `bootc-update`.
 - [ ] Hibernation on bootc (a swap partition and `resume=`): resumes in a VM (2026-12-14: same boot,
       memory kept; the virtual screen stayed black, which says nothing of the P14s's). To try on it.
-- [ ] Then: `sudo restic-backup` once more and an `--export` to a USB stick (2026-12-14; the arkdep
-      copy has no `--export`: run the one of this checkout, under `bootc/layers/modules/
-      workstation/overlay/usr/bin`), what is wanted of the directories left out (`~/Baixades`),
-      `install --disk /dev/nvme0n1` (no `--dotfiles`), `restic-backup --setup
-      <stick>/restic-<host>.env`, the development databases created again from their pre-backup
-      dumps; afterwards the arkdep recipes, `install-arkdep` on the ISO and the arkdep parts of the
-      docs go.
+- [ ] The arkdep recipes (`image/`), `install-arkdep` on the ISO and the arkdep parts of the docs go,
+      with a git tag on the last commit that has them, once the P14s has been through an update and a
+      hibernation on bootc. No longer built weekly by `install`'s defaults since 2026-12-14 (by hand:
+      `build-image@p14s`).
+      Not a plain `rm`, other parts use them:
+      - the ISO's builder image derives from `arkdep-builder` (`iso/Containerfile`, `iso/build`),
+        which brings the arkane key and `arkdep`;
+      - `image/notify-image` notifies the bootc and userland builds too (their units): to `lib/`;
+      - `install`, `ci/check`, `serve/status-gen` and `serve/build-trigger` go through the recipes;
+      - the layers keep what was shared: the waybar indicator (`arkdep-update-status`,
+        `custom/arkdep`) serves bootc, only its name and its arkdep branch go.
 
 ## Boot time (P14s)
 

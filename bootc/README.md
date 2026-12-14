@@ -1,10 +1,10 @@
 # bootc images (`bootc/`)
 
-[bootc](https://github.com/bootc-dev/bootc) images of the hosts, replacing arkdep (trial since
-2026-10-07), based on the Arch image of [bootcrew/mono](https://github.com/bootcrew/mono). The T480
-runs bootc (`t480`, built weekly; `t480-kde`, the same machine with KDE Plasma, by hand) and the
-P14s stays on arkdep until it moves (`p14s` bootc image by hand); `../install` sets the
-schedules. Implementation notes and pitfalls: `AGENTS.md` in this directory.
+[bootc](https://github.com/bootc-dev/bootc) images of the hosts, in place of arkdep's, based on the
+Arch image of [bootcrew/mono](https://github.com/bootcrew/mono). The T480 runs bootc since
+2026-10-08 (`t480`; `t480-kde`, the same machine with KDE Plasma, is built by hand) and the P14s
+since 2026-12-14 (`p14s`); `../install` sets the schedules, weekly for both. Implementation notes
+and pitfalls: `AGENTS.md` in this directory.
 
 - `layers/`: what goes into the images, one directory per layer (`docs/layers.md`): `base` (boot,
   administration, the registry and bootc updates), `modules/laptop` (power, Wi-Fi, Bluetooth),
@@ -13,7 +13,7 @@ schedules. Implementation notes and pitfalls: `AGENTS.md` in this directory.
   `overlay/` (files copied to `/`); a host's `layers.list` names the layers of its image in order.
   A variant of a machine is a host of its own that names the machine's directory among its layers
   (`t480-kde`: `host/t480` with `desktop/kde` instead of `desktop/sway`). Taken from the arkdep
-  recipes on 2026-10-18 (since then `image/arkdep-build.d` is frozen: fixes only, for the P14s).
+  recipes on 2026-10-18 (`image/arkdep-build.d`, which no machine runs since 2026-12-14).
 - `Containerfile`: CachyOS v3 repositories (`layers/base/pacman.conf`) and `linux-cachyos`;
   `bootc` from the `[aur]` repository (`aur/local/bootc`: pinned version, no SELinux); composefs
   backend.
@@ -72,7 +72,7 @@ schedules. Implementation notes and pitfalls: `AGENTS.md` in this directory.
   the signatures of images no tag names any more (a second build of the same day replaces the
   image of that date), and garbage-collects the registry (`--dry-run` shows what it would do). Both run under the same lock as the arkdep builds, one at a time.
 - Scheduled weekly by `build-bootc@<recipe>.timer` for the recipes in `BOOTC_RECIPES` of
-  `install` (default `t480`); run it now, for any recipe, with
+  `install` (default `t480 p14s`); run it now, for any recipe, with
   `sudo systemctl start build-bootc@p14s` and follow it with `journalctl -fu build-bootc@p14s`.
 - On a bootc system `bootc-update.timer` (after boot and every 4 hours, skipped away from home)
   downloads and stages the newest image of its tag; it starts on the next boot. The waybar
@@ -272,7 +272,9 @@ neither data nor state.
   reboot
   ```
 
-  The userland boxes are not in the backup: `deploy-userland` creates them at the next login.
+  After it, as the user: `cd ~/.dotfiles && ./install` links what the dotfiles gained since that
+  home last ran it (`userland.conf` among them: without it there are no boxes). The userland boxes
+  are not in the backup: `deploy-userland` creates them at the next login, or now when run by hand.
 - **A copy on a USB stick:** `restic-backup --export <directory>`, before a reinstall or now and
   then, leaves there all that putting the machine back needs:
   - `restic-<host>.env`, the settings file;
@@ -290,7 +292,10 @@ neither data nor state.
   (`~/.config/restic/excludes`, the dotfiles' `restic` package) add: restic patterns, one per line,
   relative to each home (absolute ones only in the machine's file). A pattern ending in `/*` leaves
   out a directory's contents, never a file of that name (`Projectes/*/build/*` keeps the script
-  `bootc/build`).
+  `bootc/build`). Leave a user directory out that way too (`Baixades/*`): one that is missing after
+  a restore makes the login's `xdg-user-dirs-update` point it at the home itself. Also, without a
+  word, what is on another filesystem inside the home: a mount, and on btrfs a subvolume, which
+  comes back as an empty directory.
 - **Before the backup**, a user's executable `~/.config/restic/pre-backup` runs as that user, without
   the passwords in its environment: a database dump into the home, say (a database's files copied
   while it writes them may not restore). If it fails, the backup still runs and the unit fails.
@@ -515,4 +520,5 @@ the installer ISO (`cow_spacesize=2G`), `bootc/install` downloaded from GitHub:
   systemd-boot's counter to the entry of each update; arkdep's `p14s/update.sh` does the same with
   `+3`, but marks a boot good once `sysinit.target` is reached (no `check-no-failures`).
 - No in-place migration from arkdep: `install` reinstalls the root partition and keeps a separate
-  `/home` partition (the T480 layout); the P14s has `/home` inside its btrfs root.
+  `/home` partition (the T480 layout); the P14s, with `/home` inside its btrfs root, was
+  reinstalled whole and its home restored from its backup (2026-12-14).

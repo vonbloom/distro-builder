@@ -2,8 +2,8 @@
 
 @README.md
 
-New packages and configuration go to `bootc/layers`; a fix the P14s needs now goes to both. The
-directory goes once the P14s runs bootc.
+No changes here: packages, configuration and fixes go to `bootc/layers`. No machine runs these images
+since 2026-12-14, and the directory is to be removed (`docs/todo.md`).
 
 - `build-image@<recipe>.timer` has `Persistent=true`; the lock the builds share is
   `/run/build-image.lock`.

@@ -1,12 +1,13 @@
 # arkdep images (`image/`)
 
-Frozen since 2026-10-18 (fixes only, for the P14s until it moves to bootc): the bootc images are
-built from `bootc/layers`. One exception, for that move: `restic-backup` (2026-12-11, the bootc
-workstation module's copy, `bootc/README.md`, "Backups"), whose restore will carry the P14s's home
-to bootc. Its `/etc/restic` reaches the next deployment only if `/arkdep/config` lists `etc/restic`
-in `migrate_files`. Only the backup: the copy has no restic commands on the repository
-(`restic-backup snapshots`...); here they are restic itself as root with the machine's settings
-(`sudo -i`, then `set -a; . /etc/restic/env; set +a`).
+No machine runs these images since 2026-12-14, when the P14s moved to bootc: this directory is to be
+removed (`docs/todo.md`). Frozen since 2026-10-18: the bootc images are built from `bootc/layers`.
+One exception, for that move: `restic-backup` (2026-12-11, the bootc workstation module's copy,
+`bootc/README.md`, "Backups"), whose restore carried the P14s's home to bootc. Its `/etc/restic`
+reaches the next deployment only if `/arkdep/config` lists `etc/restic` in `migrate_files`. Only the
+backup: the copy has no restic commands on the repository (`restic-backup snapshots`...); here they
+are restic itself as root with the machine's settings (`sudo -i`, then `set -a; . /etc/restic/env;
+set +a`).
 
 arkdep images of the host OS. An image is a `.tar.zst` with btrfs send streams of the read-only
 root filesystem and of `/etc` and `/var`, plus an update script. Laptops pull them with
@@ -50,7 +51,7 @@ processes a recipe and the pitfalls already hit.
 ## Building
 
 ```sh
-sudo systemctl start build-image@p14s        # same as the timer: build, prune, notify
+sudo systemctl start build-image@p14s        # build, prune, notify
 sudo image/build [--rebuild-builder] p14s    # build only
 journalctl -fu build-image@p14s
 ```

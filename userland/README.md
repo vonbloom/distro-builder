@@ -22,8 +22,8 @@ back to an older image brings back its exports too.
 
 ## Builds
 
-`build-userland.service` runs `build` every Sunday at 15:00 Europe/Madrid (after the arkdep and
-bootc images, under the same lock), or by hand: the status page, or
+`build-userland.service` runs `build` every Sunday at 15:00 Europe/Madrid (after the bootc
+images, under the same lock), or by hand: the status page, or
 `sudo systemctl start build-userland.service`. It pushes `<server>:5000/userland:YYYY-MM-DD` and
 `:latest`, signed with the server's sigstore key, in per-package layers: a new image downloads only
 the packages that changed. `bootc/prune` keeps the newest 4 dated tags. The package list of each

@@ -1,15 +1,16 @@
 # distro-builder
 
 Build and distribution tooling for a personal, immutable CachyOS/Arch-based distro on
+[bootc](https://github.com/bootc-dev/bootc), and until 2026-12-14 on
 [arkdep](https://github.com/arkanelinux/arkdep). The root filesystem of each laptop is a read-only
-btrfs image built here; interactive software lives in a distrobox (`userland`), whose image is
+image built here; interactive software lives in a distrobox (`userland`), whose image is
 also built here, with a small repository of prebuilt AUR packages. An installer ISO puts the whole thing on a
 new machine.
 
 | Tool | What it produces | Where it is published | When |
 |---|---|---|---|
-| [`image/`](image/README.md) | arkdep images, one per device recipe | `http://<server>/<recipe>/` | weekly (Sunday 08:00 Europe/Madrid) |
-| [`bootc/`](bootc/README.md) | bootc images of the same recipes (trial: the T480 runs them) | registry `<server>:5000/<recipe>` | weekly (Sunday 13:00 Europe/Madrid) |
+| [`image/`](image/README.md) | arkdep images, one per device recipe (no machine runs them any more) | `http://<server>/<recipe>/` | by hand |
+| [`bootc/`](bootc/README.md) | bootc images of the hosts, what both laptops run | registry `<server>:5000/<recipe>` | weekly (Sunday 13:00 Europe/Madrid) |
 | [`userland/`](userland/README.md) | the image of the `userland` and `playground` distroboxes | registry `<server>:5000/userland` | weekly (Sunday 15:00 Europe/Madrid) |
 | [`aur/`](aur/README.md) | the pacman repository `[aur]` | `http://<server>/aur/` | daily (04:00 UTC) |
 | [`iso/`](iso/README.md) | the installer ISO | `http://<server>/iso/` | by hand |
@@ -22,8 +23,8 @@ pitfalls already hit; [`serve/README.md`](serve/README.md) covers the web server
 and the registry.
 
 ```
-image/    arkdep image recipes (arkdep-build.d/, frozen since 2026-10-18: fixes only, for the P14s
-          until it runs bootc), build, prune, notify-image
+image/    arkdep image recipes (arkdep-build.d/, run by no machine since 2026-12-14: to be removed,
+          docs/todo.md), build, prune, notify-image
 bootc/    the bootc host images: layers/ (base, modules/, desktop/, host/<host>: a packages.list
           and an overlay/ each, a host's layers.list), Containerfile, apply-layers, build (push to
           the registry as candidate, boot test, then latest), test (the boot test in a VM),
@@ -107,14 +108,14 @@ sudo SERVER=<address> ~/distro-builder/install   # also ARKDEP_RECIPES="p14s t48
 `serve/distro-repo.container` and `serve/distro-registry.container` into `/etc/containers/systemd`,
 creates `/mnt/repo/registry`, `/mnt/repo/bootc` and `/mnt/repo/userland`, installs the polkit rule
 of the build trigger, enables `build-aur.timer`, `build-userland.timer`, the weekly
-`build-image@<recipe>.timer` of the recipes in `ARKDEP_RECIPES` (default `p14s`) and
-`build-bootc@<recipe>.timer` of those in `BOOTC_RECIPES` (default `t480`), `distro-status.timer`,
-`distro-trigger.socket` and `podman-auto-update.timer`, and (re)starts the web server and the
-registry. The defaults are what each laptop runs while arkdep
-and bootc are compared (P14s arkdep, T480 bootc); the other recipes' timers are disabled, and their
-builds stay available by hand (`systemctl start`, or the status page, which lists the arkdep and
-bootc builds of every recipe). It is idempotent: run it again to change the schedules, or after
-changing `systemd/` or `serve/`.
+`build-image@<recipe>.timer` of the recipes in `ARKDEP_RECIPES` (default none) and
+`build-bootc@<recipe>.timer` of those in `BOOTC_RECIPES` (default `t480 p14s`),
+`distro-status.timer`, `distro-trigger.socket` and `podman-auto-update.timer`, and (re)starts the web
+server and the registry. The defaults are the bootc images both laptops run; no machine runs an
+arkdep one since 2026-12-14 (to be removed, `docs/todo.md`). The other recipes' timers are disabled,
+and their builds stay available by hand (`systemctl start`, or the status page, which lists the
+arkdep and bootc builds of every recipe). It is idempotent: run it again, on the server, to change
+the schedules, or after changing `systemd/` or `serve/`.
 
 Every build unit pulls the checkout (`git pull --ff-only`, as `admin`) before building, so a
 push to GitHub is enough for the next build to use it. A failed pull does not stop the build. The

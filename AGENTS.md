@@ -33,9 +33,10 @@ subjects).
 
 ## System overview
 
-- **Host OS**: arkdep deployments. Root is a read-only btrfs subvolume
-  (`/arkdep/deployments/<image>/rootfs`), `/etc` and `/var` are separate subvolumes per deployment.
-  `deploy_keep=2`. Packages are not installed on the host at runtime: change a recipe and rebuild.
+- **Host OS**: bootc images (`bootc/layers`) on every laptop since 2026-12-14. Root is read-only
+  (composefs), local changes in `/etc` are merged into each update's and `/var` is shared by all the
+  deployments (`bootc/README.md`). Packages are not installed on the host at runtime: change a layer
+  and rebuild. The arkdep recipes (`image/`) are still here, to be removed (`docs/todo.md`).
 - **Userland**: everything interactive (VS Code, Brave, neovim, compilers) lives in the `userland`
   distrobox (Arch), created from the userland image built here (`userland/`, with the box
   manifest inside) by `userland-update` (host image, generic overlay), which `deploy-userland`
@@ -44,13 +45,14 @@ subjects).
   dotfiles repo `vonbloom/dotfiles` (stow, `~/.dotfiles`; `bootc/install --dotfiles` clones it),
   which defined the boxes until 2026-10-09 (`default.ini`) and names their image since 2026-12-01
   (`userland.conf`).
-- **Host config persistence**: `/arkdep/config` `migrate_files` copies listed paths from the running
-  system into each new deployment (`cp -rp`, merged over the image). It includes
+- **Host config persistence** (arkdep only): `/arkdep/config` `migrate_files` copies listed paths
+  from the running system into each new deployment (`cp -rp`, merged over the image). It includes
   `etc/passwd|shadow|group`, `etc/ssh`, `etc/systemd/network` (WireGuard `wg0`), `etc/nftables.d`
   (ports opened with `fw`), `var/lib/iwd`, etc.
   Local copies win over the image versions of the same files.
-- **Users**: `arkdep-build` moves non-root accounts to `/usr/lib/{passwd,group,shadow}`, read through
-  `nss-altfiles` (`altfiles` in `nsswitch.conf`). Do not remove either or system users disappear.
+- **Users** (arkdep only): `arkdep-build` moves non-root accounts to
+  `/usr/lib/{passwd,group,shadow}`, read through `nss-altfiles` (`altfiles` in `nsswitch.conf`). Do
+  not remove either or system users disappear.
 
 ## Signatures
 
