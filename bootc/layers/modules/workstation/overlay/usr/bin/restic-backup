@@ -1,12 +1,19 @@
 #!/usr/bin/bash
-# Back up every home and the machine's own state to its restic repository, and look into it. As
-# root (run by a user, it asks sudo itself):
-#   restic-backup            the backup, now whatever the last one (restic-backup.timer: hourly,
-#                            a backup at most once a day, only at home and on AC power)
-#   restic-backup --due      exit 0 if a backup is due now (the timer's ExecCondition), else why not
-#   restic-backup <command>  restic <command> on the repository (restic-backup help: the commands):
-#                            snapshots, ls latest ~/Documents, mount --allow-other <directory>,
-#                            restore latest --target /var/tmp/restore --include ~/Documents/x
+# Back up every home and the machine's own state to its restic repository, look into it, and put
+# a machine back from it. As root (run by a user, it asks sudo itself):
+#   restic-backup                 the backup, now whatever the last one (restic-backup.timer:
+#                                 hourly, a backup at most once a day, only at home and on AC power)
+#   restic-backup --due           exit 0 if a backup is due now (the timer's ExecCondition), else
+#                                 say why not
+#   restic-backup --setup <file>  this machine's repository: <file> (the lines below) is checked and
+#                                 becomes /etc/restic/env. If the repository has snapshots, the
+#                                 newest is shown and, if confirmed, put back: the users' accounts
+#                                 missing here, the homes, the machine's state. From a text console
+#                                 with no desktop session open (its apps would write over what is
+#                                 restored); reboot afterwards
+#   restic-backup <command>       restic <command> on the repository (restic-backup help: the
+#                                 commands): snapshots, ls latest ~/Documents, mount --allow-other
+#                                 <directory>, restore latest --target <directory> --include <path>
 # The repository (a REST server, append-only: this machine can add snapshots, never delete them;
 # the server prunes) and its passwords come from /etc/restic/env, which a machine without backups
 # lacks:
@@ -29,13 +36,29 @@
 set -euo pipefail
 
 ENV=/etc/restic/env
-STAMP=/var/lib/restic-backup/last  # touched after each snapshot
-MIN_AGE=$((20 * 3600))             # "once a day", for a machine used at different hours
-# The machine's own state: what a reinstall (bootc/install --restore) puts back besides the homes
-MACHINE_PATHS=(/etc/restic /etc/systemd/network /etc/nftables.d /etc/ssh /var/lib/iwd /var/lib/bluetooth)
+STATE=/var/lib/restic-backup  # the unit's StateDirectory=
+STAMP=$STATE/last             # touched after each snapshot
+ACCOUNTS=$STATE/accounts      # the users' accounts, written before each backup, for --setup
+RESTORING=$STATE/restoring    # while --setup restores, and after it failed: no backup (it would
+                              # become the newest snapshot, the one --setup takes)
+MIN_AGE=$((20 * 3600))        # "once a day", for a machine used at different hours
+# The machine's own state, what --setup puts back besides the homes and the accounts: the network
+# (systemd-networkd and iwd; NetworkManager's connections on KDE), the firewall, the SSH host keys
+# (only those of /etc/ssh: the rest is the image's), the Bluetooth pairings
+MACHINE_PATHS=(/etc/restic /etc/systemd/network /etc/NetworkManager/system-connections
+	/etc/nftables.d /etc/ssh /var/lib/iwd /var/lib/bluetooth)
+
+die() {
+	echo "$*" >&2
+	exit 1
+}
 
 due() {
 	[[ -r $ENV ]] || { echo "No $ENV: this machine has no backups"; return 1; }
+	if [[ -e $RESTORING ]]; then
+		echo "restic-backup --setup did not finish: no backup until it does"
+		return 1
+	fi
 	if [[ -f $STAMP ]] && (($(date +%s) - $(stat -c %Y "$STAMP") < MIN_AGE)); then
 		echo "Last backup $(date -r "$STAMP" '+%F %R'): not due yet"
 		return 1
@@ -50,13 +73,175 @@ due() {
 	fi
 }
 
-# The repository and its passwords, for restic
+# The repository and its passwords, for restic: the machine's, or the file given to --setup
 load_env() {
 	set -a
 	# shellcheck source=/dev/null # the machine's, outside the image
-	. "$ENV"
+	. "${1:-$ENV}"
 	set +a
 	export RESTIC_CACHE_DIR=${CACHE_DIRECTORY:-/var/cache/restic} # the unit's CacheDirectory=
+}
+
+install_env() {
+	install -d -m 700 /etc/restic
+	install -m 600 "$1" "$ENV"
+}
+
+# Where a home of the snapshot goes: /home/<user> (arkdep) and /var/home/<user> (bootc) both to
+# this system's homes (/home links to /var/home on bootc); any other path stays as it is
+home_dest() {
+	case $1 in
+	/home/?* | /var/home/?*) echo "$(realpath /home)/${1#*/home/}" ;;
+	*) echo "$1" ;;
+	esac
+}
+
+no_desktop() {
+	local id type open=()
+	while read -r id _; do
+		[[ $(loginctl show-session "$id" -p Class --value) == user ]] || continue
+		type=$(loginctl show-session "$id" -p Type --value)
+		[[ $type == wayland || $type == x11 ]] && open+=("$(loginctl show-session "$id" -p Name --value)")
+	done < <(loginctl list-sessions --no-legend 2>/dev/null)
+	((${#open[@]} == 0)) || die "A desktop session is open (${open[*]}): its apps would write over" \
+		"what is restored. Log out, then run it from a text console (Ctrl+Alt+F2)"
+}
+
+# The accounts of the snapshot (the file written before each backup, below) that this machine
+# lacks, with their UID and GID (the restored files have those numbers), their groups that exist
+# here, and their password
+create_accounts() {
+	local name uid gid group gecos home shell groups hash g list keep args
+	while IFS=: read -r name uid gid group gecos home shell groups hash; do
+		if getent passwd "$name" >/dev/null; then
+			[[ $(id -u "$name") == "$uid" ]] ||
+				echo "$name is UID $(id -u "$name") here, $uid in the snapshot: chown their home" >&2
+			continue
+		fi
+		if getent passwd "$uid" >/dev/null; then
+			echo "$name not created: UID $uid is $(id -nu "$uid") here" >&2
+			continue
+		fi
+		getent group "$group" >/dev/null || groupadd -g "$gid" "$group"
+		IFS=, read -ra list <<<"$groups"
+		keep=()
+		for g in "${list[@]}"; do
+			getent group "$g" >/dev/null && keep+=("$g")
+		done
+		args=(-u "$uid" -g "$group" -c "$gecos" -d "$(home_dest "$home")" -s "$shell" -M)
+		((${#keep[@]} == 0)) || args+=(-G "$(IFS=,; echo "${keep[*]}")")
+		useradd "${args[@]}" "$name"
+		[[ -z $hash ]] || usermod -p "$hash" "$name"
+		echo "Account $name created (UID $uid${keep[*]:+, groups ${keep[*]}})"
+	done <"$1"
+}
+
+# A directory restored from a snapshot gets its own owner and mode too: restic sets them on what it
+# restores inside the target, not on the target itself (a new home was left root's)
+restore_dir() {
+	local id=$1 path=$2 target=$3 node re uid gid mode
+	shift 3
+	restic restore "$id:$path" --target "$target" "$@"
+	node=$(restic ls --json "$id" "$path" | grep -F "\"path\":\"$path\"," || true)
+	re='"uid":([0-9]+)' && [[ $node =~ $re ]] && uid=${BASH_REMATCH[1]}
+	re='"gid":([0-9]+)' && [[ $node =~ $re ]] && gid=${BASH_REMATCH[1]}
+	re='"mode":([0-9]+)' && [[ $node =~ $re ]] && mode=${BASH_REMATCH[1]}
+	[[ -n ${uid:-} && -n ${gid:-} && -n ${mode:-} ]] || return 0
+	chown "$uid:$gid" "$target"
+	chmod "$(printf %o $((mode & 8#777)))" "$target"
+}
+
+setup() {
+	local file=$1 rc=0 json re id when host p paths=() homes=() machine=() accounts=0 answer
+	[[ -f $file && -r $file ]] || die "Cannot read $file"
+	no_desktop
+	tmp=$(mktemp -d) # not local: the trap runs after setup returns
+	trap 'rm -rf "$tmp"' EXIT
+	# A copy: the restore brings back the snapshot's own /etc/restic, and the file may be that one
+	install -m 600 "$file" "$tmp/env"
+	load_env "$tmp/env"
+	[[ -n ${RESTIC_REPOSITORY:-} && -n ${RESTIC_PASSWORD:-} ]] ||
+		die "$file has no RESTIC_REPOSITORY or RESTIC_PASSWORD (restic-backup --help)"
+
+	# The server answers and takes the passwords (restic: 10, no repository there yet)
+	restic cat config >/dev/null 2>"$tmp/error" || rc=$?
+	if ((rc != 0 && rc != 10)); then
+		cat "$tmp/error" >&2
+		die "$file does not open $RESTIC_REPOSITORY (restic's exit status $rc): nothing changed"
+	fi
+	if ((rc == 10)) || [[ $(restic snapshots --json) == '[]' ]]; then
+		install_env "$tmp/env"
+		echo "$ENV installed. No snapshots yet: restic-backup.timer backs up from now on" \
+			"(now: restic-backup)"
+		return
+	fi
+
+	# The newest snapshot, read from restic's JSON without jq (not in the image): its paths are
+	# plain (homes and MACHINE_PATHS), checked below
+	json=$(restic snapshots latest --json)
+	re='[{,]"id":"([0-9a-f]{64})"'
+	[[ $json =~ $re ]] || die "Cannot read the newest snapshot: $json"
+	id=${BASH_REMATCH[1]}
+	re='"time":"([^"]+)"'
+	[[ $json =~ $re ]] && when=$(date -d "${BASH_REMATCH[1]}" '+%F %R')
+	re='"hostname":"([^"]+)"'
+	[[ $json =~ $re ]] && host=${BASH_REMATCH[1]}
+	re='"paths":\[([^]]*)\]'
+	[[ $json =~ $re ]] || die "No paths in the newest snapshot: $json"
+	IFS=, read -ra paths <<<"${BASH_REMATCH[1]}"
+	for p in "${paths[@]}"; do
+		p=${p#\"}
+		p=${p%\"}
+		[[ $p == /* && $p != *[\\\"]* ]] || die "Unexpected path in the snapshot: $p"
+		if [[ $p == "$ACCOUNTS" ]]; then
+			accounts=1
+		elif [[ " ${MACHINE_PATHS[*]} " == *" $p "* ]]; then
+			machine+=("$p")
+		else
+			homes+=("$p")
+		fi
+	done
+
+	echo "The newest snapshot, ${id:0:8} of ${host:-?}, ${when:-?}:"
+	if ((accounts)); then
+		echo "  the users' accounts: those missing here are created"
+	else
+		echo "  no accounts (from before they were kept): a user missing here gets a home, no account"
+	fi
+	for p in "${homes[@]}"; do
+		echo "  home  $p -> $(home_dest "$p")"
+	done
+	for p in "${machine[@]}"; do
+		if [[ $p == /etc/ssh ]]; then
+			echo "  state /etc/ssh (its host keys)"
+		else
+			echo "  state $p"
+		fi
+	done
+	echo "A file here with the same name is replaced; nothing is deleted."
+	read -r -p "Restore it? [y/N] " answer
+	[[ $answer == [yY]* ]] || die "Nothing changed"
+
+	install -d -m 755 "$STATE"
+	touch "$RESTORING"
+	install_env "$tmp/env"
+	if ((accounts)); then
+		restic dump "$id" "$ACCOUNTS" >"$tmp/accounts"
+		create_accounts "$tmp/accounts"
+	fi
+	for p in "${homes[@]}"; do
+		restore_dir "$id" "$p" "$(home_dest "$p")"
+	done
+	for p in "${machine[@]}"; do
+		if [[ $p == /etc/ssh ]]; then
+			restore_dir "$id" "$p" "$p" --include '/ssh_host_*'
+		else
+			restore_dir "$id" "$p" "$p"
+		fi
+	done
+	install_env "$tmp/env"
+	rm -f "$RESTORING"
+	echo "Restored. Reboot now: the network, the keys and the desktops start from what came back"
 }
 
 case ${1:-} in
@@ -70,11 +255,18 @@ case ${1:-} in
 help | __complete*) exec restic "$@" ;;
 esac
 ((EUID == 0)) || exec sudo "$0" "$@"
-if [[ ${1:-} == --due ]]; then
+case ${1:-} in
+--due)
 	due
 	exit
-fi
-[[ -r $ENV ]] || { echo "No $ENV: this machine has no backups" >&2; exit 1; }
+	;;
+--setup)
+	(($# == 2)) || die "Usage: restic-backup --setup <file>"
+	setup "$2"
+	exit
+	;;
+esac
+[[ -r $ENV ]] || die "No $ENV: this machine has no backups (restic-backup --setup <file>)"
 
 if (($#)); then
 	# restic's own would make a snapshot of other paths, the newest: the one "latest" restores
@@ -85,6 +277,8 @@ if (($#)); then
 	load_env
 	exec restic "$@"
 fi
+[[ ! -e $RESTORING ]] || die "restic-backup --setup did not finish: no backup until it does (it" \
+	"would become the newest snapshot, the one --setup takes)"
 
 # The homes: every user's from UID 1000, as real paths (/home links to /var/home on bootc)
 users=() homes=()
@@ -132,7 +326,22 @@ for i in "${!users[@]}"; do
 done
 [[ ! -f /etc/restic/excludes ]] || { patterns </etc/restic/excludes | grep '^/' >>"$excludes" || true; }
 
-paths=("${homes[@]}")
+# Their accounts, for --setup on a reinstalled machine: name, UID, GID and group, comment, home,
+# shell, other groups, password hash (root only, like /etc/shadow)
+install -d -m 755 "$STATE"
+for i in "${!users[@]}"; do
+	IFS=: read -r name _ uid gid gecos home shell < <(getent passwd "${users[i]}")
+	group=$(getent group "$gid" | cut -d: -f1)
+	read -ra groups <<<"$(id -nG "$name")"
+	others=()
+	for g in "${groups[@]}"; do
+		[[ $g == "$group" ]] || others+=("$g")
+	done
+	hash=$(getent shadow "$name" | cut -d: -f2)
+	echo "$name:$uid:$gid:$group:$gecos:$home:$shell:$(IFS=,; echo "${others[*]}"):$hash"
+done | (umask 077 && cat >"$ACCOUNTS")
+
+paths=("${homes[@]}" "$ACCOUNTS")
 for path in "${MACHINE_PATHS[@]}"; do
 	[[ -e $path ]] && paths+=("$path")
 done

@@ -158,18 +158,20 @@ Install:
 
 First session:
 
-1. Log in on tty1: sway starts (`t480-kde`: SDDM, the [KDE image](#the-kde-image-t480-kde)).
-2. If the home partition has an older `~/.dotfiles` checkout, update it (`git stash` local changes
+1. A machine with backups put back on a new disk: first `restic-backup --setup <file>` from tty2
+   (Ctrl+Alt+F2, before any desktop session), then reboot ([Backups](#backups)).
+2. Log in on tty1: sway starts (`t480-kde`: SDDM, the [KDE image](#the-kde-image-t480-kde)).
+3. If the home partition has an older `~/.dotfiles` checkout, update it (`git stash` local changes
    first) and restow: `cd ~/.dotfiles && git pull && ./install`. A new home has the dotfiles of
    `--dotfiles`, already installed by the first login.
-3. `systemctl --user start deploy-userland` creates `playground` and `userland` and exports the
+4. `systemctl --user start deploy-userland` creates `playground` and `userland` and exports the
    apps, for a user whose `~/.config/userland.conf` names the userland image (`IMAGE=userland`, the
    dotfiles' `userland` package); a user without it gets no boxes. It runs by itself when the user
    manager starts (the first session after boot, SSH too), which on a home with older dotfiles
-   happened before step 2. It takes minutes: do not log out or reboot until the "Sistema a punt"
+   happened before step 3. It takes minutes: do not log out or reboot until the "Sistema a punt"
    notification (an interrupted box is created again at the next login).
-4. Check: `sudo bootc status` (the image and its tag), `systemctl --failed`.
-5. A home from another system can hold user configs that win over the image's: move them aside
+5. Check: `sudo bootc status` (the image and its tag), `systemctl --failed`.
+6. A home from another system can hold user configs that win over the image's: move them aside
    (the T480's Artix home had `~/.config/rofi/config.rasi` with its own theme, GTK 3/4
    `settings.ini` and `gtk.css`, a full `~/.config/pipewire/pipewire.conf` and links to old
    dotfiles). Compare `ls ~/.config` with the P14s, which has none of them.
@@ -219,13 +221,15 @@ What the sway layer sets up for the user (the arkdep images have the same; the K
 
 ## Backups
 
-`restic-backup` (workstation module, so the KDE image too) backs up every home and the machine's
-own state (`/etc/restic`, `/etc/systemd/network`, `/etc/nftables.d`, `/etc/ssh`, `/var/lib/iwd`,
+`restic-backup` (workstation module, so the KDE image too) backs up every home, the users'
+accounts and the machine's own state (`/etc/restic`, `/etc/systemd/network`,
+`/etc/NetworkManager/system-connections`, `/etc/nftables.d`, `/etc/ssh`, `/var/lib/iwd`,
 `/var/lib/bluetooth`) to the machine's [restic](https://restic.net) repository on a REST server
 (restic's `rest-server`, append-only: a machine adds snapshots and can never delete one; the server
 forgets and prunes them, and reports a machine that stopped backing up). It replaces btrbk's local
-snapshots of `~/.gnupg`, and a restore puts a machine back as it was (a reinstall, a new disk). The
-dotfiles are no substitute: they set up any machine from scratch, but hold neither data nor state.
+snapshots of `~/.gnupg`, and `restic-backup --setup` puts a machine back as it was (a reinstall, a
+new disk: below). The dotfiles are no substitute: they set up any machine from scratch, but hold
+neither data nor state.
 
 - **When:** `restic-backup.timer` tries every hour and backs up once a day, at home (the server
   answers) and on AC power. Now, whatever the last one: `restic-backup` (as root: run by a user,
@@ -242,6 +246,30 @@ dotfiles are no substitute: they set up any machine from scratch, but hold neith
   ```
 
   Both passwords are needed to restore: keep them somewhere other than the machine.
+- **Setting a machine up:** `restic-backup --setup <file>`, with a file of those four lines, checks
+  that the server answers and takes the passwords, installs it as `/etc/restic/env`, and, if the
+  repository has snapshots, shows the newest and asks to put it back:
+  - the accounts this machine lacks, with their UID, groups and password (each backup keeps the
+    users' accounts; a snapshot from before that brings back their homes only, under their UID);
+  - the homes (`/home/<user>` of an arkdep snapshot to `/var/home/<user>`); a file of the same name
+    is replaced, nothing is deleted;
+  - the machine's state; of `/etc/ssh` only the host keys (the rest is the image's).
+
+  With no desktop session open (its apps would write over what comes back: it refuses), from a
+  text console (Ctrl+Alt+F2), then reboot. Until it ends no backup runs, so that a half-restored
+  home never becomes the newest snapshot. A new machine, or an empty repository: it installs the
+  file, and the timer backs up from then on.
+
+  Putting a machine back (a reinstall, a new disk): with its file (copied off the old system
+  beforehand, or written from wherever the passwords are kept), `install --disk` without
+  `--dotfiles` (they come back with the home), then at the first boot, before any desktop session:
+
+  ```sh
+  restic-backup --setup /run/media/roger/<stick>/restic.env   # shows the snapshot, asks
+  reboot
+  ```
+
+  The userland boxes are not in the backup: `deploy-userland` creates them at the next login.
 - **Left out:** what the system makes again by itself (`/usr/share/restic/excludes`: `.cache`, the
   trash, the boxes' and containers' storage, the browsers' and VS Code's caches under `.config`),
   every directory with a `CACHEDIR.TAG`, and what the machine (`/etc/restic/excludes`) and each user

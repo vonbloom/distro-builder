@@ -4,25 +4,31 @@
 
 The last arkdep machine (`docs/layers.md`). No in-place migration: its home is inside the btrfs
 root, and `bootc/install` wants an ext4 root, a swap partition and a home partition. The way
-(decided 2026-12-11): back it up with `restic-backup`, `install --disk`, restore.
+(decided 2026-12-11): back it up with `restic-backup`, `install --disk`, `restic-backup --setup`.
 
 - [x] `restic-backup` in the workstation module and, as the frozen recipe's one exception, in the
       arkdep one (2026-12-11; `bootc/README.md`, "Backups"). The server's side is in the homelab
       repository.
-- [ ] The P14s backing up: an arkdep image with `restic-backup` deployed, `/etc/restic/env`, and
-      `etc/restic` in `migrate_files` of `/arkdep/config`. The T480 too.
-- [ ] `bootc/install --restore <repository>` (with `--disk`; `--dotfiles` stays for a new machine):
-      restic on the ISO, the passwords asked (or files), the newest snapshot of the machine's host
-      restored into the new home partition (from `/home/<user>` on arkdep, `/var/home/<user>` on
-      bootc) and the machine state into the new `/etc` and `/var` before the first boot; then
-      `deploy-userland` makes the boxes again. `iso/test-install` against a local `rest-server`.
-      Rehearse on the T480 first.
+- [x] The P14s backing up (2026-12-11: an arkdep image with `restic-backup`, `/etc/restic/env`,
+      `etc/restic` in `migrate_files` of `/arkdep/config`).
+- [ ] The T480 backing up: `restic-backup --setup <file>` once its image has it (or the file put
+      in `/etc/restic/env` by hand).
+- [x] The restore (2026-12-12): `restic-backup --setup <file>` on the installed system, from a text
+      console before any desktop session, instead of an `install --restore` on the ISO: `install`
+      and the ISO stay as they are, and the restore writes the real `/etc`, `/var` and homes. Each
+      backup keeps the users' accounts for it. Tried in two containers (an Arch image with the
+      host's restic, a local repository): accounts with their UID, groups and password, homes from
+      `/home` and `/var/home` with their owner and mode, host keys only, the file installed, an
+      empty repository, a wrong password, a "no", the backups held until it ends.
+- [ ] `--setup` on a real machine: the T480 first (back it up, `install --disk`, `--setup`), with
+      its user's agreement.
 - [ ] A `p14s` bootc image: the registry has only `2026-10-07` and `2026-10-08`, from before the
       layers. Build it (`build-bootc@p14s`) and add it to `BOOTC_RECIPES`.
 - [ ] Hibernation on bootc (a swap partition and `resume=`): never tried; the P14s uses it.
-- [ ] Then: `restic-backup` once more, `install --disk /dev/nvme0n1 --restore ...`, the
-      development databases created again from their pre-backup dumps; afterwards the arkdep
-      recipes, `install-arkdep` on the ISO and the arkdep parts of the docs go.
+- [ ] Then: `restic-backup` once more and its `/etc/restic/env` copied off, `install --disk
+      /dev/nvme0n1` (no `--dotfiles`), `restic-backup --setup <file>`, the development databases
+      created again from their pre-backup dumps; afterwards the arkdep recipes, `install-arkdep`
+      on the ISO and the arkdep parts of the docs go.
 
 ## Boot time (P14s)
 

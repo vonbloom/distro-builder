@@ -27,7 +27,7 @@ set -euo pipefail
 ENV=/etc/restic/env
 STAMP=/var/lib/restic-backup/last  # touched after each snapshot
 MIN_AGE=$((20 * 3600))             # "once a day", for a machine used at different hours
-# The machine's own state: what a reinstall (bootc/install --restore) puts back besides the homes
+# The machine's own state: what a reinstall puts back besides the homes (the bootc copy's --setup)
 MACHINE_PATHS=(/etc/restic /etc/systemd/network /etc/nftables.d /etc/ssh /var/lib/iwd /var/lib/bluetooth)
 
 due() {
