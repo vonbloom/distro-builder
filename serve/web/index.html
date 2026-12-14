@@ -158,8 +158,8 @@ function size(b) {
   return `${b.toFixed(b < 10 && i ? 1 : 0)} ${u[i]}`;
 }
 function unitTitle(u) {
-  if (u.kind === "image") return `Imatge ${u.target}`;
-  if (u.kind === "bootc") return `Imatge bootc ${u.target}`;
+  if (u.kind === "image") return `Imatge arkdep ${u.target}`;
+  if (u.kind === "bootc") return `Imatge ${u.target}`;
   if (u.kind === "userland") return "Imatge userland";
   if (u.kind === "aur") return "Paquets AUR";
   if (u.kind === "iso") return "ISO instal·lador";
@@ -231,7 +231,7 @@ function renderImages() {
   const box = document.getElementById("images");
   const parts = [];
   for (const [recipe, images] of Object.entries(data.recipes)) {
-    parts.push(h("h2", {}, `Imatges ${recipe}`));
+    parts.push(h("h2", {}, `Imatges arkdep ${recipe}`));
     const rows = [h("tr", {}, ["Imatge", "Publicada", "Mida", "Paquets", "Kernel", "Canvis", ""].map(t => h("th", {}, t)))];
     for (const img of images) {
       const key = `${recipe}/${img.name}`;
@@ -254,10 +254,10 @@ function renderImages() {
   if (data.registry_error)
     parts.push(h("h2", {}, "Registre d'imatges"),
       h("p", { class: "alert" }, "No s'ha pogut llegir el registre (port 5000): ", h("code", {}, data.registry_error),
-        ". Les imatges bootc i userland no es mostren fins que torni a respondre."));
+        ". Les imatges dels equips i d'userland no es mostren fins que torni a respondre."));
   for (const [recipe, images] of Object.entries(data.bootc || {}))
-    parts.push(...registryImages(`Imatges bootc ${recipe}`, recipe, images, `/bootc/${recipe}/`,
-      "Sense signatura: els sistemes bootc la rebutgen"));
+    parts.push(...registryImages(`Imatges ${recipe}`, recipe, images, `/bootc/${recipe}/`,
+      "Sense signatura: els equips la rebutgen"));
   if ((data.userland || []).length)
     parts.push(...registryImages("Imatge userland", "userland", data.userland, "/userland/",
       "Sense signatura"));
