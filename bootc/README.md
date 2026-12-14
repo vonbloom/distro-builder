@@ -245,7 +245,8 @@ neither data nor state.
   RESTIC_PASSWORD=<the repository's password>
   ```
 
-  Both passwords are needed to restore: keep them somewhere other than the machine.
+  Both passwords are needed to restore: keep them somewhere other than the machine (`--export`,
+  below).
 - **Setting a machine up:** `restic-backup --setup <file>`, with a file of those four lines, checks
   that the server answers and takes the passwords, installs it as `/etc/restic/env`, and, if the
   repository has snapshots, shows the newest and asks to put it back:
@@ -260,16 +261,29 @@ neither data nor state.
   home never becomes the newest snapshot. A new machine, or an empty repository: it installs the
   file, and the timer backs up from then on.
 
-  Putting a machine back (a reinstall, a new disk): with its file (copied off the old system
-  beforehand, or written from wherever the passwords are kept), `install --disk` without
-  `--dotfiles` (they come back with the home), then at the first boot, before any desktop session:
+  Putting a machine back (a reinstall, a new disk): with its file (from `--export`, or written from
+  wherever the passwords are kept), `install --disk` without `--dotfiles` (they come back with the
+  home), then at the first boot, before any desktop session:
 
   ```sh
-  restic-backup --setup /run/media/roger/<stick>/restic.env   # shows the snapshot, asks
+  lsblk; udisksctl mount -b /dev/sdX1                         # says where it mounts the stick
+  restic-backup --setup <stick>/restic-<host>.env             # shows the snapshot, asks
+  restic-backup --setup <stick>/restic-<host>.env <stick>/restic-<host>   # or, without the server
   reboot
   ```
 
   The userland boxes are not in the backup: `deploy-userland` creates them at the next login.
+- **A copy on a USB stick:** `restic-backup --export <directory>`, before a reinstall or now and
+  then, leaves there all that putting the machine back needs:
+  - `restic-<host>.env`, the settings file;
+  - `restic-<host>`, a copy of the repository with every snapshot (the next export adds only the new
+    ones), read back whole to check it. While a machine is reinstalled the server's is otherwise the
+    only copy. It is restic's, with the same password; any filesystem will do, FAT32 too;
+  - what the user's executable `~/.config/restic/export <directory>` writes, run first, in the
+    user's session (the dotfiles' one adds the GnuPG keys, `gpg-backup`).
+
+  It copies the snapshots there are: `restic-backup` first, for one of now. Whoever has the stick can
+  read the backups (the password is in the settings file): keep it like a key, or encrypt it (LUKS).
 - **Left out:** what the system makes again by itself (`/usr/share/restic/excludes`: `.cache`, the
   trash, the boxes' and containers' storage, the browsers' and VS Code's caches under `.config`),
   every directory with a `CACHEDIR.TAG`, and what the machine (`/etc/restic/excludes`) and each user

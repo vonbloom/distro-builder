@@ -25,10 +25,13 @@ root, and `bootc/install` wants an ext4 root, a swap partition and a home partit
 - [ ] A `p14s` bootc image: the registry has only `2026-10-07` and `2026-10-08`, from before the
       layers. Build it (`build-bootc@p14s`) and add it to `BOOTC_RECIPES`.
 - [ ] Hibernation on bootc (a swap partition and `resume=`): never tried; the P14s uses it.
-- [ ] Then: `restic-backup` once more and its `/etc/restic/env` copied off, `install --disk
-      /dev/nvme0n1` (no `--dotfiles`), `restic-backup --setup <file>`, the development databases
-      created again from their pre-backup dumps; afterwards the arkdep recipes, `install-arkdep`
-      on the ISO and the arkdep parts of the docs go.
+- [ ] Then: `sudo restic-backup` once more and an `--export` to a USB stick (2026-12-14; the arkdep
+      copy has no `--export`: run the one of this checkout, under `bootc/layers/modules/
+      workstation/overlay/usr/bin`), what is wanted of the directories left out (`~/Baixades`),
+      `install --disk /dev/nvme0n1` (no `--dotfiles`), `restic-backup --setup
+      <stick>/restic-<host>.env`, the development databases created again from their pre-backup
+      dumps; afterwards the arkdep recipes, `install-arkdep` on the ISO and the arkdep parts of the
+      docs go.
 
 ## Boot time (P14s)
 

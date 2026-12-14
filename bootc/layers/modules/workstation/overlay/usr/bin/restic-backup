@@ -5,12 +5,20 @@
 #                                 hourly, a backup at most once a day, only at home and on AC power)
 #   restic-backup --due           exit 0 if a backup is due now (the timer's ExecCondition), else
 #                                 say why not
-#   restic-backup --setup <file>  this machine's repository: <file> (the lines below) is checked and
+#   restic-backup --setup <file> [<copy>]
+#                                 this machine's repository: <file> (the lines below) is checked and
 #                                 becomes /etc/restic/env. If the repository has snapshots, the
 #                                 newest is shown and, if confirmed, put back: the users' accounts
 #                                 missing here, the homes, the machine's state. From a text console
 #                                 with no desktop session open (its apps would write over what is
-#                                 restored); reboot afterwards
+#                                 restored); reboot afterwards. With <copy>, an --export's
+#                                 repository, what is put back comes from it (the server is gone)
+#   restic-backup --export <directory>
+#                                 what a reinstall needs, on a USB stick: the settings
+#                                 (restic-<host>.env, for --setup), a copy of the repository
+#                                 (restic-<host>; the next time, only what is new) read back whole,
+#                                 and what your ~/.config/restic/export <directory> adds, run as you
+#                                 (the GnuPG keys, say). Whoever has the stick can read the backups
 #   restic-backup <command>       restic <command> on the repository (restic-backup help: the
 #                                 commands): snapshots, ls latest ~/Documents, mount --allow-other
 #                                 <directory>, restore latest --target <directory> --include <path>
@@ -152,7 +160,8 @@ restore_dir() {
 }
 
 setup() {
-	local file=$1 rc=0 json re id when host p paths=() homes=() machine=() accounts=0 answer
+	local file=$1 copy=${2:-} rc=0 json re id when host p accounts=0 answer
+	local paths=() homes=() machine=()
 	[[ -f $file && -r $file ]] || die "Cannot read $file"
 	no_desktop
 	tmp=$(mktemp -d) # not local: the trap runs after setup returns
@@ -162,6 +171,10 @@ setup() {
 	load_env "$tmp/env"
 	[[ -n ${RESTIC_REPOSITORY:-} && -n ${RESTIC_PASSWORD:-} ]] ||
 		die "$file has no RESTIC_REPOSITORY or RESTIC_PASSWORD (restic-backup --help)"
+	if [[ -n $copy ]]; then
+		[[ -f $copy/config ]] || die "$copy is not a repository (restic-<host>, of --export)"
+		RESTIC_REPOSITORY=$(realpath "$copy") # the file installed still names the server's
+	fi
 
 	# The server answers and takes the passwords (restic: 10, no repository there yet)
 	restic cat config >/dev/null 2>"$tmp/error" || rc=$?
@@ -246,6 +259,24 @@ setup() {
 	echo "Restored. Reboot now: the network, the keys and the desktops start from what came back"
 }
 
+export_to() {
+	local dir host=${HOSTNAME%%.*}
+	dir=$(realpath "$1")
+	load_env
+	# Not cp or install: a stick's FAT has no modes, and refuses them
+	(umask 077 && cat "$ENV" >"$dir/restic-$host.env")
+	export RESTIC_FROM_REPOSITORY=$RESTIC_REPOSITORY RESTIC_FROM_PASSWORD=$RESTIC_PASSWORD
+	RESTIC_REPOSITORY=$dir/restic-$host
+	# The same password and chunks: --setup opens it with the same file, and the copy is no larger
+	[[ -e $RESTIC_REPOSITORY/config ]] || restic init --copy-chunker-params
+	restic copy
+	sync -f "$dir"
+	# So that the check reads the stick, not what is still in memory
+	{ echo 1 >/proc/sys/vm/drop_caches; } 2>/dev/null || true
+	restic check --read-data
+	echo "Exported to $dir: restic-$host.env and restic-$host. Unmount it before unplugging it"
+}
+
 case ${1:-} in
 -h | --help)
 	sed -n '2,/^$/s/^# \{0,1\}//p' "$0"
@@ -255,6 +286,15 @@ case ${1:-} in
 # which asks the command typed (restic-backup __complete <words>): through sudo, every Tab would
 # ask for the password
 help | __complete*) exec restic "$@" ;;
+--export)
+	[[ $# == 2 && -d $2 ]] || die "Usage: restic-backup --export <directory>"
+	# In the user's own session: gpg asks for the passphrase there
+	hook=${HOME:-}/.config/restic/export
+	if ((EUID != 0)) && [[ -x $hook ]]; then
+		echo "Running ~/.config/restic/export"
+		"$hook" "$(realpath "$2")" || die "$hook failed: nothing else exported"
+	fi
+	;;
 esac
 ((EUID == 0)) || exec sudo "$0" "$@"
 case ${1:-} in
@@ -263,12 +303,16 @@ case ${1:-} in
 	exit
 	;;
 --setup)
-	(($# == 2)) || die "Usage: restic-backup --setup <file>"
-	setup "$2"
+	(($# == 2 || $# == 3)) || die "Usage: restic-backup --setup <file> [<copy>]"
+	setup "${@:2}"
 	exit
 	;;
 esac
 [[ -r $ENV ]] || die "No $ENV: this machine has no backups (restic-backup --setup <file>)"
+if [[ ${1:-} == --export ]]; then
+	export_to "$2"
+	exit
+fi
 
 if (($#)); then
 	# restic's own would make a snapshot of other paths, the newest: the one "latest" restores
