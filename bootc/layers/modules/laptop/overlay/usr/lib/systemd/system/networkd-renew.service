@@ -1,0 +1,22 @@
+# WORKAROUND for systemd-networkd (262.2): back from a suspend or a hibernation, networkd sets every
+# link to "configuring" but keeps its DHCP lease, and with nothing new from DHCP it only says
+# "configured" again at the next renewal, up to half a lease later. The network works meanwhile:
+# only networkctl, and what waits for "configured", see it. Renewing the lease puts the state right
+# at once and keeps the address ("networkctl reconfigure" would release it first).
+# No report of it found upstream on 2026-12-14, and the main branch does the same. Nearest issue:
+# https://github.com/systemd/systemd/issues/43961
+# To be removed once a resume without it ends in "configured": disable it, suspend, networkctl.
+[Unit]
+Description=Renew the DHCP leases after a resume (systemd-networkd workaround)
+After=suspend.target hibernate.target hybrid-sleep.target suspend-then-hibernate.target
+
+[Service]
+Type=oneshot
+# networkd resets the links when logind announces the resume, just after these targets are reached
+ExecStartPre=/usr/bin/sleep 5
+# Only the links with an address that are left in "configuring": a port without a cable or a VPN
+# that is down are always in it
+ExecStart=/usr/bin/bash -c "networkctl list --no-legend --no-pager | awk '$$4 == \"routable\" && $$5 == \"configuring\" { print $$2 }' | xargs -r networkctl renew"
+
+[Install]
+WantedBy=suspend.target hibernate.target hybrid-sleep.target suspend-then-hibernate.target

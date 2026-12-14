@@ -1,3 +1,4 @@
 enable iwd.service
 enable tlp.service
 enable bluetooth.service
+enable networkd-renew.service

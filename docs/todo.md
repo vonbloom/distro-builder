@@ -49,16 +49,15 @@ partition. The way (decided 2026-12-11): back it up with `restic-backup`, `insta
         to `~/.local/state`, in the backup, the same day).
       - The development databases, from their pre-backup dump: every row back. Their data directory
         was in the backup too, copied while PostgreSQL ran: not used.
-- [ ] `p14s` built weekly: in `install`'s default `BOOTC_RECIPES` since 2026-12-14. Left: run
-      `install` on the server with it, and see the first build through, which makes the recipe's
-      first update test, and the P14s's first update by `bootc-update`.
-- [ ] Hibernation on bootc (a swap partition and `resume=`): resumes in a VM (2026-12-14: same boot,
-      memory kept; the virtual screen stayed black, which says nothing of the P14s's). To try on it.
+- [ ] `p14s` built weekly: in `install`'s default `BOOTC_RECIPES` since 2026-12-14, the
+      first build the same day, with the recipe's first update test. Left: the P14s's first update
+      by `bootc-update`.
+- [x] Hibernation on bootc (a swap partition and `resume=`): in a VM, and on the P14s itself, docked
+      (2026-12-14): same boot, both monitors, network, sound and containers back, no new error.
 - [ ] The arkdep recipes (`image/`), `install-arkdep` on the ISO and the arkdep parts of the docs go,
-      with a git tag on the last commit that has them, once the P14s has been through an update and a
-      hibernation on bootc. No longer built weekly by `install`'s defaults since 2026-12-14 (by hand:
-      `build-image@p14s`).
-      Not a plain `rm`, other parts use them:
+      with a git tag on the last commit that has them, once the P14s has been through an update on
+      bootc (hibernation: done). No longer built weekly by `install`'s defaults since 2026-12-14 (by
+      hand: `build-image@p14s`). Not a plain `rm`, other parts use them:
       - the ISO's builder image derives from `arkdep-builder` (`iso/Containerfile`, `iso/build`),
         which brings the arkane key and `arkdep`;
       - `image/notify-image` notifies the bootc and userland builds too (their units): to `lib/`;
@@ -121,6 +120,9 @@ Measured 2026-10-07: 31.6 s = 16.1 s firmware + 3.5 s loader + 0.9 s kernel + 7.
         harmless in an initramfs where everything runs as root; `--include` does not override
         files the plymouth module installs). Boot one with a copy of the deployment's entry and
         `bootctl set-oneshot <entry>.conf` (run sudo in a terminal).
+- [ ] The splash `arch-pearls` (2026-12-14) on the laptops themselves: tried only in a VM
+      (`bootc/AGENTS.md`, Boot splash). To see: `systemd-analyze` before and after (it takes more CPU
+      than `arch-spinner` while the initrd works), and the shutdown, which shows it too.
 - [x] **Unused dracut modules omitted** (`depends/generic/.../dracut.conf.d/20-omit-unused.conf`,
       2026-10-08): the initramfs, read by the firmware from the ESP (part of the 3.5 s loader
       time), went from 63 MB (110 MB unpacked) to 57 MB (88 MB) in a test build, mostly

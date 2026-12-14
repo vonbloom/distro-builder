@@ -1,0 +1,90 @@
+# Arch's logo, white, giving off a blue light that breathes: its glow and the logo's own white get
+# brighter and dimmer together. Behind them, two wide halos with different contours fade into each
+# other, so the background undulates; around it, small pearls of light rise and twinkle.
+Window.SetBackgroundTopColor(0, 0, 0);
+Window.SetBackgroundBottomColor(0, 0, 0);
+W = Window.GetWidth(); H = Window.GetHeight(); X = Window.GetX(); Y = Window.GetY();
+PI2 = 6.2831853;
+BREATH = 3.2;  # seconds of a breath
+LOW = 0.5;     # light left between two breaths, 0-1
+PEARLS = 16;   # how many pearls
+
+logo.image = Image("logo.png");
+logo.x = X + Math.Int((W - logo.image.GetWidth()) / 2);
+logo.y = Y + Math.Int((H - logo.image.GetHeight()) * 0.46);
+cx = logo.x + logo.image.GetWidth() / 2;
+cy = logo.y + logo.image.GetHeight() / 2;
+
+# An image whose own point (px, py) goes on the logo's centre
+fun place(image, px, py, z) {
+	local.s = Sprite(image);
+	s.SetPosition(Math.Int(cx - px), Math.Int(cy - py), z);
+	return s;
+}
+halo1 = place(Image("halo-1.png"), 1280, 667, 1);
+halo2 = place(Image("halo-2.png"), 1280, 667, 2);
+halo2.SetOpacity(0);
+glow = place(Image("glow.png"), 280, 280, 3);
+dim = place(Image("logo-dim.png"), 64, 64, 5);
+white = place(logo.image, 64, 64, 6);
+
+# A pearl is born near the logo, rises slowly, sways, twinkles and goes; then it is born elsewhere
+fun born(i, t) {
+	local.a = PI2 * Math.Random();
+	local.d = 60 + 190 * Math.Random();
+	pearl[i].x = cx + d * 1.25 * Math.Cos(a);
+	pearl[i].y = cy + d * 0.8 * Math.Sin(a) + 25;
+	pearl[i].t = t;
+	pearl[i].life = 3 + 4 * Math.Random();
+	pearl[i].rise = 8 + 14 * Math.Random();
+	pearl[i].phase = PI2 * Math.Random();
+}
+for (i = 0; i < PEARLS; i++) {
+	pearl[i].sprite = Sprite(Image("pearl-" + (i % 5) + ".png"));
+	pearl[i].sprite.SetOpacity(0);
+	born(i, 0 - 4 * Math.Random());
+}
+fun float(t, b) {
+	for (i = 0; i < PEARLS; i++) {
+		local.u = (t - pearl[i].t) / pearl[i].life;
+		if (u >= 1) { born(i, t); u = 0; }
+		local.age = t - pearl[i].t;
+		pearl[i].sprite.SetPosition(Math.Int(pearl[i].x + 7 * Math.Sin(age * 1.1 + pearl[i].phase)), Math.Int(pearl[i].y - pearl[i].rise * age), 4);
+		pearl[i].sprite.SetOpacity(4 * u * (1 - u) * (0.62 + 0.38 * Math.Sin(age * 5 + pearl[i].phase)) * (0.6 + 0.4 * b));
+	}
+}
+
+# The light at a given moment: it lingers when it is low, like breathing
+fun light(t) {
+	local.b = 0.5 + 0.5 * Math.Sin(PI2 * t / BREATH - 0.9);
+	b = b * (0.35 + 0.65 * b);
+	return LOW + (1 - LOW) * b;
+}
+
+# Called 50 times a second. The halos cover the screen, so they change only 2.5 times a second; the
+# glow, the logo and the pearls, 25
+tick = 0;
+fun refresh() {
+	if (tick % 2 == 0) {
+		local.t = tick / 50;
+		local.b = light(t);
+		glow.SetOpacity(b);
+		white.SetOpacity(b);
+		float(t, b);
+		if (tick % 20 == 0) halo2.SetOpacity(0.5 - 0.5 * Math.Cos(PI2 * t / 8));
+	}
+	tick++;
+}
+Plymouth.SetRefreshFunction(refresh);
+
+# Messages (fsck's, plymouth message), below the logo
+message.sprite = Sprite();
+fun show_message(text) {
+	local.image = Image.Text(text, 0.55, 0.72, 0.86);
+	message.sprite.SetImage(image);
+	message.sprite.SetPosition(X + Math.Int((W - image.GetWidth()) / 2), Y + Math.Int(H * 0.68), 7);
+	message.sprite.SetOpacity(1);
+}
+fun hide_message(text) { message.sprite.SetOpacity(0); }
+Plymouth.SetMessageFunction(show_message);
+Plymouth.SetHideMessageFunction(hide_message);

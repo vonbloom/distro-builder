@@ -1,0 +1,119 @@
+#!/usr/bin/env python3
+# The images of the arch-pearls boot splash (overlay/usr/share/plymouth/themes/arch-pearls):
+#   bootc/layers/modules/laptop/splash/gen
+# From the shape of Arch's logo in arch-spinner's image (themes/spinner/watermark.png). Needs
+# ImageMagick; the result is the same on every run.
+import math, os, random, struct, subprocess, zlib
+from math import atan2, exp, hypot, sin
+from multiprocessing import Pool
+
+THEMES = os.path.join(os.path.dirname(os.path.realpath(__file__)), '../overlay/usr/share/plymouth/themes')
+LOGO = os.path.join(THEMES, 'spinner/watermark.png')
+
+
+def smooth(v):
+    return 0.0 if v <= 0 else 1.0 if v >= 1 else v * v * (3 - 2 * v)
+
+
+def dither(v, rnd):
+    # Triangular noise of one level, less near black: without it 8 bits draw a dark gradient as rings
+    n = int(v + .5 + (rnd() + rnd() - 1) * min(v, 1))
+    return max(0, min(255, n))
+
+
+def png(name, width, height, rows, alpha=True):
+    def chunk(kind, data):
+        return struct.pack('>I', len(data)) + kind + data + struct.pack('>I', zlib.crc32(kind + data))
+    header = struct.pack('>IIBBBBB', width, height, 8, 6 if alpha else 2, 0, 0, 0)
+    data = zlib.compress(b''.join(b'\0' + bytes(r) for r in rows), 9)
+    with open(os.path.join(THEMES, 'arch-pearls', name), 'wb') as f:
+        f.write(b'\x89PNG\r\n\x1a\n' + chunk(b'IHDR', header) + chunk(b'IDAT', data) + chunk(b'IEND', b''))
+
+
+def shape(size, depth, *args):
+    """The logo's alpha in the middle of a square, through ImageMagick, as a list of numbers."""
+    out = subprocess.run(['magick', LOGO, '-alpha', 'extract', '-background', 'black', '-gravity', 'center',
+                          '-extent', f'{size}x{size}', *args, '-colorspace', 'gray', '-depth', str(depth),
+                          'pgm:-'], check=True, stdout=subprocess.PIPE).stdout
+    data = out.split(b'\n', 3)[3]
+    return struct.unpack(f'>{size * size}{"H" if depth == 16 else "B"}', data)
+
+
+def logo(name, colour):
+    alpha = shape(128, 8)
+    png(name, 128, 128, [b''.join(bytes((*colour, alpha[y * 128 + x])) for x in range(128)) for y in range(128)])
+
+
+def halo(name, phase):
+    """A wide halo with a wavy contour; opaque: each channel gets its own dither over the black screen."""
+    rnd = random.Random(7).random
+    width, height, cx, cy, colour = 2560, 1440, 1280, 667.5, (10, 60, 112)
+    rows = []
+    for j in range(height):
+        row = bytearray()
+        y = j + .5 - cy
+        for i in range(width):
+            x = (i + .5 - cx) / 1.45
+            q, t = hypot(x, y), atan2(y, x)
+            d = q / (1 + smooth(q / 420) * (.15 * sin(2 * t + .9 + phase + q / 520)
+                                            + .10 * sin(3 * t - 1.3 - 1.7 * phase - q / 400)
+                                            + .05 * sin(5 * t + 2.2 + 2.3 * phase + q / 300)))
+            a = (.70 * exp(-(d / 350) ** 1.6) + .30 * exp(-(d / 170) ** 1.8)) * smooth((760 - d) / 460)
+            row += bytes(3) if a < .0004 else bytes(dither(c * a, rnd) for c in colour)
+        rows.append(row)
+    png(name, width, height, rows, alpha=False)
+
+
+def glow(name):
+    """The light of the logo: its own shape, blurred by more and more pixels, added up (a bloom)."""
+    rnd = random.Random(7).random
+    size = 560
+    maps = [(k / 65535, shape(size, 16, '-depth', '16', '-blur', f'0x{s}')) for s, k in ((3, .7), (10, 1.1), (26, 1.9), (60, 2.5))]
+    # Colour by intensity. Never close to white: between two breaths it would look grey, above all
+    # inside the logo's arch
+    ramp = [(0, (0, 92, 190)), (.4, (0, 122, 222)), (1.2, (0, 150, 240)), (2.4, (30, 178, 252)),
+            (3.8, (110, 215, 255)), (9, (130, 222, 255))]
+    rows = []
+    for y in range(size):
+        row = bytearray()
+        for x in range(size):
+            i = sum(k * v[y * size + x] for k, v in maps)
+            (a, ca), (b, cb) = next(p for p in zip(ramp, ramp[1:]) if i <= p[1][0])
+            row += bytes(int(u + (v - u) * (i - a) / (b - a) + .5) for u, v in zip(ca, cb))
+            edge = smooth((size / 2 - hypot(x + .5 - size / 2, y + .5 - size / 2)) / 120)
+            row.append(dither(255 * (1 - exp(-1.55 * i)) * edge, rnd))
+        rows.append(row)
+    png(name, size, size, rows)
+
+
+def pearl(name, radius, colour, strength):
+    size = int(radius * 6) // 2 * 2 + 4
+    rows = []
+    for y in range(size):
+        row = bytearray()
+        for x in range(size):
+            u, v = x + .5 - size / 2, y + .5 - size / 2
+            e = hypot(u, v)
+            body = 1 / (1 + exp((e - radius) * 2.6))
+            around = .42 * exp(-(e / (radius * 1.7)) ** 2)
+            # Lighter on the upper left, like a pearl
+            shine = exp(-(hypot(u + radius * .35, v + radius * .35) / (radius * .75)) ** 2)
+            edge = max(0, min(1, (size / 2 - e) / 2))
+            row += bytes(int(c + (255 - c) * shine + .5) for c in colour)
+            row.append(int(255 * strength * min(1, body * (.72 + .28 * shine) + around) * edge + .5))
+        rows.append(row)
+    png(name, size, size, rows)
+
+
+JOBS = [
+    (halo, 'halo-1.png', 0), (halo, 'halo-2.png', 2.4), (glow, 'glow.png'),
+    # The logo at its brightest, and what is left of it between two breaths
+    (logo, 'logo.png', (242, 252, 255)), (logo, 'logo-dim.png', (180, 236, 255)),
+    (pearl, 'pearl-0.png', 1.5, (225, 248, 255), 1), (pearl, 'pearl-1.png', 2.2, (190, 236, 255), .95),
+    (pearl, 'pearl-2.png', 2.0, (222, 205, 255), .95), (pearl, 'pearl-3.png', 3.1, (180, 246, 240), .7),
+    (pearl, 'pearl-4.png', 4.6, (205, 214, 255), .42),
+]
+if __name__ == '__main__':
+    with Pool() as pool:
+        for job in [pool.apply_async(f, args) for f, *args in JOBS]:
+            job.get()

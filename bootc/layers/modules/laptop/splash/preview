@@ -1,0 +1,39 @@
+#!/usr/bin/env bash
+# Show a boot splash theme of this module (overlay/usr/share/plymouth/themes), or one that this
+# machine has, with this machine's own plymouth, full screen:
+#   bootc/layers/modules/laptop/splash/preview [theme [seconds]]
+# By default the theme of the module's plymouthd.conf, for 20 seconds. MESSAGE=<text> shows a message
+# too. On one monitor only: plymouth's X11 output opens a single window; in a real boot every monitor
+# has it. plymouthd runs in a sandbox (bwrap) with its own /dev, /run and network: it cannot reach the
+# consoles, the graphics card or the system's plymouth, and draws in an X11 window (Xwayland).
+set -euo pipefail
+overlay=$(dirname "$(realpath "$0")")/../overlay
+themes=/usr/share/plymouth/themes
+theme=${1:-$(sed -n 's/^Theme=//p' "$overlay/etc/plymouth/plymouthd.conf")} secs=${2:-20}
+if [[ ! $theme =~ ^[a-z0-9-]+$ || ! $secs =~ ^[0-9]+$ ]] ||
+	[[ ! -f $overlay$themes/$theme/$theme.plymouth && ! -f $themes/$theme/$theme.plymouth ]]; then
+	echo "Usage: $0 [theme [seconds]] (the theme: a directory of $themes, here or in the overlay)" >&2
+	exit 1
+fi
+command -v plymouthd >/dev/null || { echo "No plymouthd here: run it on the host" >&2; exit 1; }
+[[ ${DISPLAY:-} =~ ^:([0-9]+) ]] || { echo "No X11 display (DISPLAY)" >&2; exit 1; }
+sock=/tmp/.X11-unix/X${BASH_REMATCH[1]}
+conf=$(mktemp)
+trap 'rm -f "$conf"' EXIT
+printf '[Daemon]\nTheme=%s\nShowDelay=0\n' "$theme" >"$conf"
+
+# shellcheck disable=SC2016 # expanded by the inner shell
+bwrap --unshare-all --die-with-parent --uid 0 --gid 0 \
+	--ro-bind / / --dev /dev --proc /proc --tmpfs /run --tmpfs /tmp --tmpfs /var \
+	--bind "$sock" "$sock" \
+	--overlay-src "$themes" --overlay-src "$overlay$themes" --ro-overlay "$themes" \
+	--ro-bind "$conf" /etc/plymouth/plymouthd.conf \
+	--setenv GDK_BACKEND x11 --unsetenv WAYLAND_DISPLAY --setenv HOME /tmp --chdir / \
+	/usr/bin/bash -c '
+		plymouthd --no-daemon --mode=boot --pid-file=/run/plymouthd.pid >/tmp/out 2>&1 &
+		for _ in {1..30}; do plymouth --ping && break; sleep 0.1; done
+		plymouth show-splash || { cat /tmp/out; exit 1; }
+		[[ -z ${MESSAGE:-} ]] || plymouth message --text="$MESSAGE"
+		sleep "$1"
+		plymouth quit
+		wait' _ "$secs"

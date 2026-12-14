@@ -430,6 +430,19 @@ runs go to `REPOSITORY=test/<recipe> PKGS_DIR=/var/tmp/...` from a copy of the c
 ls-files -z | tar --null -T - -c...`; editing `/home/admin/distro-builder` would make its `git pull
 --ff-only` fail); delete the test manifests through the registry API afterwards.
 
+### The boot splash
+
+The laptop module has two Plymouth themes of its own, `arch-pearls` and `arch-spinner`; the one in
+use is named in its `overlay/etc/plymouth/plymouthd.conf`. It is in the initramfs, so another one
+needs a new image. On a laptop, without building anything:
+
+```
+bootc/layers/modules/laptop/splash/preview                # the one in use, full screen, 20 s
+bootc/layers/modules/laptop/splash/preview arch-spinner 10
+```
+
+`splash/gen`, beside it, makes the images of `arch-pearls`.
+
 ## Results (VM, bootc 1.17.0, bcvk 0.21.0, 2026-10-07)
 
 These tests compiled bootc in the Containerfile (since replaced by the `[aur]` package).
@@ -506,7 +519,8 @@ the installer ISO (`cow_spacesize=2G`), `bootc/install` downloaded from GitHub:
   (`prune`), `bootc` packaged once in `[aur]` instead of compiled in every build.
 - Done (2026-10-08): image signing, sigstore (see the main README, Signatures).
 - Machine-specific kernel arguments: `install` passes the `/home` mount, the swap partition and
-  `resume=` with `--karg`, and they survive `bootc upgrade` (rehearsal). Hibernation: not tested.
+  `resume=` with `--karg`, and they survive `bootc upgrade` (rehearsal). Hibernation works
+  on the P14s (2026-12-14).
 - `arkdep-diff`. Done: `notify-image`, the status page, updates (`bootc-update.timer`) and the
   waybar indicator. btrbk is not in the bootc images (2026-10-18): its `snapshot_dir
   /arkdep/snapshots` does not exist there and the T480's home is ext4; the backups of the homes to

@@ -346,6 +346,21 @@ Laptop module and hosts:
 - **TLP precedence**: `/etc/tlp.conf` is read after `/etc/tlp.d/*.conf` and overrides it, so the
   laptop module's `tlp.conf` must not set host specific options (the host's `tlp.d/50-<host>.conf`).
   `CPU_SCALING_*_FREQ` values are in kHz.
+- **Boot splash** (`themes/arch-pearls`, Plymouth's `script` module; its images come from
+  `splash/gen`, beside the overlay so that they stay out of the image). In the script language a
+  variable first assigned inside a function is local to it, and a function that does not exist (there
+  is no `Math.Pow`) gives no error, only an empty value: the theme just looks wrong. A sprite that
+  changes redraws its whole area, so the two halos, as wide as the screen, change 2.5 times a second
+  and the small images 25: with the halos breathing too it took 55 % of a core instead of 36 %.
+  `themes/arch-spinner` takes its images from `themes/spinner` (the plymouth package's, with the
+  overlay's `watermark.png`), and `splash/gen` the logo's shape.
+  The X11 window of `splash/preview` is one monitor only. For the real renderer, an initramfs made by
+  the host's `dracut` (`--no-hostonly`, `virtio_gpu`) in a bwrap with the overlay's themes over
+  `/usr/share/plymouth/themes`, booted in QEMU with a root that does not exist: `-device
+  virtio-vga,id=gpu0,max_outputs=2`, `video=Virtual-2:2560x1440e` (the second output is disconnected
+  otherwise), `plymouth.ignore-serial-consoles`, and `screendump <file> gpu0 <head>` in the monitor.
+  There, with two 2560x1440 screens (2026-12-14), the whole VM took 53 % of a core with
+  `arch-pearls` and 20 % with `arch-spinner`; the initramfs is 3 MB bigger.
 - **Firmware**: never use the `linux-firmware` meta package; pick split packages per host. To find
   what a machine needs: `modinfo -F firmware` over `lsmod` and map files to packages with `pacman
   -Ql linux-firmware-*`.

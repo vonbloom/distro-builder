@@ -1,0 +1,14 @@
+# Arch's logo, white, giving off a blue light that breathes, with small pearls of light floating
+# around it, the same on every laptop. Arch's default theme (bgrt) draws the firmware's logo (the ACPI
+# BGRT image) instead, which the P14s has and the T480 lacks. The images come from the module's
+# splash/gen, and splash/preview shows the theme in a window.
+# No key followed by "=" in these comments: plymouth-populate-initrd greps the whole file for the
+# module, image directory and fonts it copies into the initramfs.
+[Plymouth Theme]
+Name=Arch pearls
+Description=Arch's logo, white, with a blue light that breathes and pearls of light
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/arch-pearls
+ScriptFile=/usr/share/plymouth/themes/arch-pearls/arch-pearls.script
