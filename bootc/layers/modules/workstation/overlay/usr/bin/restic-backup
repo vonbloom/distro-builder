@@ -232,11 +232,13 @@ setup() {
 	for p in "${homes[@]}"; do
 		restore_dir "$id" "$p" "$(home_dest "$p")"
 	done
+	# By name: the system's groups have other numbers in each install (sysusers), and networkd reads
+	# WireGuard's keys as systemd-network. The homes by number: the accounts keep theirs
 	for p in "${machine[@]}"; do
 		if [[ $p == /etc/ssh ]]; then
-			restore_dir "$id" "$p" "$p" --include '/ssh_host_*'
+			restore_dir "$id" "$p" "$p" --ownership-by-name --include '/ssh_host_*'
 		else
-			restore_dir "$id" "$p" "$p"
+			restore_dir "$id" "$p" "$p" --ownership-by-name
 		fi
 	done
 	install_env "$tmp/env"
