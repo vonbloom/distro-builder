@@ -1,0 +1,7 @@
+# Rules added to AppArmor's curl profile (/etc/apparmor.d/curl includes this file). The kernel
+# attaches that profile by path, so it also confines the /usr/bin/curl of every container, where
+# image and devcontainer builds download keys and tools as root, and the profile lets curl write
+# only under home and /tmp. On the host /usr is read-only and /usr/local resolves under /var, so
+# these rules open only the containers' directories; /usr/bin, /usr/lib, /opt and /etc stay closed.
+owner /usr/local/** rw,
+owner /usr/share/** rw,

@@ -98,11 +98,11 @@ The overlays are mostly configuration and carry over. What does not:
   keep their paths) or a drop-in. `etc/iptables/iptables.rules` is unused (no `iptables.service`
   in the preset): left out.
 - **AppArmor -> SELinux** (enforcing in the base image): the preset's `apparmor.service`, bootc's
-  AppArmor tunables (`bootc/layers/base/overlay/etc/apparmor.d`) and `apparmor` in the `lsm=`
-  kernel argument go. The base layer's `lsm=landlock,lockdown,yama,integrity,apparmor,bpf`
-  (`usr/lib/bootc/kargs.d/10-base.toml`) would leave SELinux out: the Fedora image does not set
-  `lsm=`. Files the overlays add get the policy's default labels at build time; to watch: podman
-  volumes (`:Z`).
+  AppArmor tunables and curl rules (`bootc/layers/base/overlay/etc/apparmor.d`) and `apparmor` in
+  the `lsm=` kernel argument go. The base layer's
+  `lsm=landlock,lockdown,yama,integrity,apparmor,bpf` (`usr/lib/bootc/kargs.d/10-base.toml`) would
+  leave SELinux out: the Fedora image does not set `lsm=`. Files the overlays add get the policy's
+  default labels at build time; to watch: podman volumes (`:Z`).
 - **PAM and nsswitch**: authselect manages them (`/etc/pam.d/system-auth`, `nsswitch.conf` a link
   to `/etc/authselect/`). The overlays' `etc/pam.d/login`, `etc/pam.d/passwd` (Arch's files plus
   `pam_gnome_keyring`) and `etc/nsswitch.conf` must not be copied: they would break the logins.

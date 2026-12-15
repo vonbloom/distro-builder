@@ -348,6 +348,21 @@ Base layer (`layers/base`):
 - **Registry client**: the base layer's `policy.json` overrides `containers-common`'s. A
   `~/.config/containers/policy.json` would take precedence for rootless podman (none on the
   laptops, 2026-10-09).
+- **AppArmor in containers** (`etc/apparmor.d/local/curl`): AppArmor 5 (5.0.2, 2026-12) ships
+  enforcing profiles for common commands, and the kernel attaches them by path inside containers
+  too. The `curl` profile lets curl write only under home and `/tmp`, so devcontainer builds
+  failed where root downloads into system directories (2026-12-15: a Dockerfile's PostgreSQL key in
+  `/usr/share`, nvm in the `node` feature under `/usr/local`), with `curl: (23)` and "Failed to
+  open the file ... Permission denied". The local rules let the file's owner write under
+  `/usr/local` and `/usr/share`: on the host `/usr` is read-only and `/usr/local` resolves to
+  `/var/usrlocal`, so they open only the containers' directories. Do not disable the profile:
+  outside containers it still keeps curl out of `~/.ssh`, `~/.gnupg` and `~/.aws` and off the
+  rest of the system. The package's other profiles for common commands (`tar`, `hostname`,
+  `locale`, `lsblk`...) have caused no trouble so far (`tar`'s writes anywhere). Test without
+  root: `curl -o <path> file:///etc/os-release` in a rootless container (a renamed copy of curl
+  escapes the profile, which tells it from other causes); compile a changed profile from a copy of
+  `/etc/apparmor.d` with `apparmor_parser -Q -K -b <copy> <copy>/curl`, and try it before an image
+  with `sudo apparmor_parser -r -b <copy> <copy>/curl` (until the next boot).
 
 Laptop module and hosts:
 
