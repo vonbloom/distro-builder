@@ -225,6 +225,9 @@
   (BIOS, EC, ME) failed with "Read-only file system" on the T480. A remount of the system's `/boot`
   after fwupd has started does not reach its namespace (a restart of fwupd would). Its drop-in
   remounts the submount `/boot/EFI`, not `/boot`, and adds `@mount` to its `SystemCallFilter=`.
+  `bootc/test` checks it on `<image>`: with `--from`, after the update. Checked at the first boot,
+  the old `latest` of the update test lacked the drop-in, and the first builds with the check
+  failed (2026-12-15).
 - `network-online.target`: `systemd-networkd-wait-online` runs with `--any` (drop-in in the base
   layer, and in the arkdep recipes' generic overlay): by default it waits for every managed link,
   and an Ethernet port without a cable (or `wg0`) stays "configuring", a 2 min timeout and a failed
