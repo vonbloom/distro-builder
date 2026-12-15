@@ -220,6 +220,11 @@
   version of this drop-in and of `systemd-bless-boot`'s, does not reach `ExecStart=`, which still
   found `/boot` read-only (`systemd-bless-boot`: "Read-only file system", bootc/test with the ESP
   read-only, 2026-10-19). Keep the replaced command in line with upstream's unit.
+  `fwupd.service` has one too (2026-12-15): its own sandbox (`ProtectSystem=full`,
+  `ReadWritePaths=-/boot/EFI`) gives `/boot/EFI` the system mount's mode, so the capsule updates
+  (BIOS, EC, ME) failed with "Read-only file system" on the T480. A remount of the system's `/boot`
+  after fwupd has started does not reach its namespace (a restart of fwupd would). Its drop-in
+  remounts the submount `/boot/EFI`, not `/boot`, and adds `@mount` to its `SystemCallFilter=`.
 - `network-online.target`: `systemd-networkd-wait-online` runs with `--any` (drop-in in the base
   layer, and in the arkdep recipes' generic overlay): by default it waits for every managed link,
   and an Ethernet port without a cable (or `wg0`) stays "configuring", a 2 min timeout and a failed

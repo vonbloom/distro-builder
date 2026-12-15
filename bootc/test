@@ -172,6 +172,9 @@ boot() {
 
 boot ''
 guest 'findmnt -no OPTIONS /boot | grep -q "^ro,"' || fail "/boot is not the ESP mounted read-only"
+# fwupd writes the capsule updates to the ESP: read-write in its own namespace only (its drop-in)
+guest 'systemctl start fwupd && findmnt -N "$(systemctl show -p MainPID --value fwupd)" -no OPTIONS /boot/EFI |
+	grep -q "^rw,"' || fail "fwupd sees the ESP (/boot/EFI) read-only"
 # /etc/locale.conf as systemd reads it (PID 1, localed, the user managers): with "export" in its
 # lines it read nothing, and LANG fell back to C.UTF-8 (Plasma in English, t480-kde 2026-11-30).
 # Checked on <image>: with --from, after the update (the /etc merge must bring the image's file)
