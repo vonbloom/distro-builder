@@ -469,6 +469,9 @@ The shortcuts are sway's (`$mod+F1` lists them), except:
   they are missing); at sunrise and sunset every monitor fades at once to an image of the other
   folder. `$mod+Shift+w` puts the chosen image on the focused monitor, where it stays until the
   next light/dark switch.
+- **Look**: rounded corners, and the windows without focus (those on the other monitors too) a
+  little transparent, the wallpaper showing through; `unfocused_opacity=1.0` in `local.conf`
+  (below) makes them opaque.
 
 Options to try go in `~/.config/mango/local.conf`, without building anything (the header of
 `/etc/mango/config.conf` says how): `animations=0`, `border_px=2`, `blur=1`...
