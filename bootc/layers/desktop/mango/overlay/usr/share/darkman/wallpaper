@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+# darkman hook (mango layer): the wallpaper folder of the new mode, written by wpaperd-config into
+# wpaperd's configuration, which wpaperd reloads: each monitor fades to an image of that folder.
+# Starts wpaperd.service if it was skipped for want of images. The theme is the wlroots-session
+# module's hook (desktop-theme).
+
+set -uo pipefail
+
+wpaperd-config "${1:-}" && systemctl --user start --no-block wpaperd.service

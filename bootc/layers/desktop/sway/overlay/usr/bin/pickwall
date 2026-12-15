@@ -14,4 +14,4 @@ esac
 [[ -n $sub && -d $dir/$sub ]] && dir=$dir/$sub
 
 img=$(find "$dir" -type f | shuf -n 1)
-[[ -n $img ]] && set-wallpaper "$img"
+[[ -n $img ]] && swaymsg "output * bg \"$img\" fill"

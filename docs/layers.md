@@ -38,7 +38,7 @@ chosen so that the player does not depend on a user session; PipeWire is install
 | Layer | Content | Images |
 |---|---|---|
 | base | What every machine needs to boot and be administered | `base-v3` (laptops), `base` (x86-64 generic: the thin client) |
-| desktop | Session and graphical environment | `sway`, `mango` (a trial on top of `sway`, since 2026-12-14, `p14s-mango`), `kde` (since 2026-11-30, `t480-kde`), `cinnamon` |
+| desktop | Session and graphical environment | `sway`, `mango` (a trial since 2026-12-14, `p14s-mango`; on top of `sway` until 2026-12-15, beside it since, the module `wlroots-session` the part they share), `kde` (since 2026-11-30, `t480-kde`), `cinnamon` |
 | host | The hardware and the use of one machine | `p14s`, `t480`, `s920` |
 
 Every machine is unique, so the third layer is the host itself. What repeats between hosts goes
@@ -53,6 +53,7 @@ Where today's `depends/generic` would go:
 | module `laptop` | tlp, iwd + `80-wifi.network`, `networkd-renew.service` (a workaround, explained in the unit), brightnessctl, wireless-regdb, `sleep.conf` (hibernation), plymouth (own themes: `arch-pearls`, Arch's logo with a light that breathes, in use since 2026-12-14, and `arch-spinner`, the logo above the spinner), bluez (ready, radio off at startup) |
 | module `workstation` | distrobox + `userland-update`/`deploy-userland` (and `deploy-dotfiles`, the dotfiles of `bootc/install --dotfiles`), restic + `restic-backup` (homes, accounts and machine state to the server since 2026-12-11, and back with `--setup`), pass, stow, the podman cleanup and stop units (from the sway layer, 2026-11-30), `/etc/fonts/local.conf` (mounted in the boxes; from the sway layer, 2026-12-01). btrbk left on 2026-10-18; libvirt on 2026-10-20, with QEMU moved to the userland box (the test VMs) |
 | module `flatpak` | flatpak with Flathub (since 2026-11-30, `t480-kde`) |
+| module `wlroots-session` | What the sway and mango sessions share (since 2026-12-15, from the sway layer): waybar, rofi's menus, mako, foot, swayidle and swaylock, wlsunset, darkman and its theme hook, the portals, PipeWire, gnome-keyring, gvfs. Its user units hang from `graphical-session.target`, which both compositors' session targets bind |
 | gone with bootc | arkdep, arkane-keyring, nss-altfiles |
 
 Example of why the split matters: in the base, `deploy-userland` would pull the 1.6 GB userland
@@ -77,7 +78,8 @@ Each desktop or host declares its base.
 ## Audio
 
 Whether audio is a system service or part of the user session is a host decision, not a desktop
-one. PipeWire, rtkit and wireplumber leave the `sway` layer for two modules:
+one. PipeWire, rtkit and wireplumber leave the `wlroots-session` module (the `sway` layer's until
+2026-12-15) for two modules:
 
 - `audio-pipewire`: the laptops, as today.
 - `audio-pulse-system`: the thin client.

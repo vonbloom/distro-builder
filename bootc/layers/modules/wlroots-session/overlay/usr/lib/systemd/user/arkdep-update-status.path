@@ -1,7 +1,7 @@
 [Unit]
 Description=Refresh the waybar arkdep indicator when deployments change
-PartOf=sway-session.target
-After=sway-session.target
+PartOf=graphical-session.target
+After=graphical-session.target
 
 [Path]
 # arkdep deploy writes the boot entry of the new deployment near the end (arkdep remove deletes
@@ -9,4 +9,4 @@ After=sway-session.target
 PathChanged=/boot/loader/entries
 
 [Install]
-WantedBy=sway-session.target
+WantedBy=graphical-session.target

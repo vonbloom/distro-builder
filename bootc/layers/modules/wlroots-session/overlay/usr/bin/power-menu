@@ -18,13 +18,16 @@ confirm() {
 	[[ $(menu "$1?" "Sí" "No") == "Sí" ]]
 }
 
-# mango stops the session's units by itself on its way out
+# The session's units are PartOf graphical-session.target: stopping it before the compositor quits
+# stops them while the display is still there, and the compositor's session target with them. It
+# would not stop by itself (their Requisite= keeps it needed), and mango's own stop on its way out
+# does not wait: waybar and wpaperd lost the display first and failed. From the bar's button this
+# script runs inside waybar.service, which that stop kills: the rest runs in a scope of its own
 exit_session() {
-	if [[ -n ${MANGO_INSTANCE_SIGNATURE:-} ]]; then
-		mmsg dispatch quit
-	else
-		systemctl --user stop sway-session.target && swaymsg exit
-	fi
+	local quit=(swaymsg exit)
+	[[ -n ${MANGO_INSTANCE_SIGNATURE:-} ]] && quit=(mmsg dispatch quit)
+	systemd-run --user --scope --quiet --collect -- \
+		sh -c 'systemctl --user stop graphical-session.target && exec "$@"' sh "${quit[@]}"
 }
 
 choice=$(menu "Sessió" \

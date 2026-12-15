@@ -1,2 +1,4 @@
-# On top of the sway layer, which brings the rest of the session (README, "Trying mangowm")
+# The mango compositor and wpaperd, its wallpaper (a slideshow on each monitor, with a fade); the
+# rest of the session is the wlroots-session module's (README, "Trying mangowm")
 mangowm
+wpaperd

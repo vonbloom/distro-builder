@@ -1,0 +1,17 @@
+[Unit]
+Description=Fons de pantalla (wpaperd): un passi d'imatges a cada monitor
+# mango's wallpaper (sway draws its own): darkman first, whose mode picks the folder
+PartOf=mango-session.target
+After=mango-session.target darkman.service
+Requisite=mango-session.target
+
+[Service]
+# Writes the configuration for the darkman mode. With no image in ~/.local/share/wallpapers the
+# service is skipped, not failed, and the darkman hook starts it at the next switch
+ExecCondition=/usr/bin/wpaperd-config
+ExecStart=/usr/bin/wpaperd --config %t/wpaperd/config.toml
+Restart=on-failure
+RestartSec=2
+
+[Install]
+WantedBy=mango-session.target

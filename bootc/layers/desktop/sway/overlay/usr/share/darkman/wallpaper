@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+# darkman hook (sway layer): a wallpaper from the folder of the new mode (pickwall). The theme is
+# the wlroots-session module's hook (desktop-theme).
+
+systemctl --user start --no-block pickwall.service

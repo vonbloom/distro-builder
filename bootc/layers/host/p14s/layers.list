@@ -2,4 +2,5 @@
 base
 modules/laptop
 modules/workstation
+modules/wlroots-session
 desktop/sway

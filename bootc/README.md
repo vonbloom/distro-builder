@@ -8,13 +8,15 @@ weekly for both. Implementation notes and pitfalls: `AGENTS.md` in this director
 
 - `layers/`: what goes into the images, one directory per layer (`docs/layers.md`): `base` (boot,
   administration, the registry and bootc updates), `modules/laptop` (power, Wi-Fi, Bluetooth),
-  `modules/workstation` (the userland box, podman, backups) and `modules/flatpak`, `desktop/sway`,
-  `desktop/mango` (on top of `desktop/sway`) and `desktop/kde`, and `host/<host>` (hardware,
-  hostname). Each has a `packages.list` and an `overlay/` (files copied to `/`); a host's
-  `layers.list` names the layers of its image in order.
+  `modules/workstation` (the userland box, podman, backups), `modules/flatpak` and
+  `modules/wlroots-session` (what the sway and mango sessions share: waybar, the menus, mako, the
+  lock, the light/dark switch, the portals), `desktop/sway`, `desktop/mango` and `desktop/kde`, and
+  `host/<host>` (hardware, hostname). Each has a `packages.list` and an `overlay/` (files copied to
+  `/`); a host's `layers.list` names the layers of its image in order.
   A variant of a machine is a host of its own that names the machine's directory among its layers
-  (`t480-kde`: `host/t480` with `desktop/kde` instead of `desktop/sway`). Taken from the arkdep
-  recipes on 2026-10-18 (`image/arkdep-build.d`, which no machine runs since 2026-12-14).
+  (`t480-kde`: `host/t480` with `desktop/kde` instead of `modules/wlroots-session` and
+  `desktop/sway`). Taken from the arkdep recipes on 2026-10-18 (`image/arkdep-build.d`, which no
+  machine runs since 2026-12-14).
 - `Containerfile`: CachyOS v3 repositories (`layers/base/pacman.conf`) and `linux-cachyos`;
   `bootc` from the `[aur]` repository (`aur/local/bootc`: pinned version, no SELinux); composefs
   backend.
@@ -191,7 +193,8 @@ machine keeps the `loader.conf` of its install until it is changed by hand:
 
 ## The session
 
-What the sway layer sets up for the user (the arkdep images have the same; the KDE image:
+What the sway session sets up for the user (the sway layer and the `wlroots-session` module; the
+arkdep images have the same; mango's: [below](#trying-mangowm-p14s-mango); the KDE image:
 [below](#the-kde-image-t480-kde)):
 
 - Logging in on tty1 starts sway (`/etc/zsh/zlogin`; a `~/.config/zsh/.zlogin` turns it off) and
@@ -424,9 +427,9 @@ KDE session runs Brave or VS Code:
 ## Trying mangowm (`p14s-mango`)
 
 The P14s with [mangowm](https://mangowm.github.io) in place of sway: logging in on tty1 starts
-mango. `desktop/mango` goes on top of `desktop/sway`, whose session it uses as it is (waybar, rofi's
-menus, mako, the lock, the light and dark themes, the portals), so sway is still in the image: if
-mango fails, log in on tty2 and run `sway`.
+mango. The session around it is sway's (`modules/wlroots-session`: waybar, rofi's menus, mako, the
+lock, the light and dark themes, the portals), but sway itself is not in the image: if mango fails,
+log in on tty2 and switch back to `p14s` (below).
 
 Build it on the server with `sudo systemctl start build-bootc@p14s-mango`, or from the status page.
 It has no weekly build: a machine that follows it gets no updates until the next one by hand. Then,
@@ -453,6 +456,11 @@ The shortcuts are sway's (`$mod+F1` lists them), except:
   from the left), and from then on that dock keeps its own arrangement. For those places to be the
   desk's, the other dock's monitors need a rule in `host.conf` like the Dells': without one mango
   lines them up in the order they appear.
+- **Wallpaper**: each monitor has its own slideshow, a new image every 5 minutes with a fade
+  (wpaperd), from `~/.local/share/wallpapers/dia` by day and `nit` by night (the whole folder when
+  they are missing); at sunrise and sunset every monitor fades at once to an image of the other
+  folder. `$mod+Shift+w` puts the chosen image on the focused monitor, where it stays until the
+  next light/dark switch.
 
 Options to try go in `~/.config/mango/local.conf`, without building anything (the header of
 `/etc/mango/config.conf` says how): `animations=0`, `border_px=2`, `blur=1`...

@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# darkman hook (sway layer): switch the desktop to the light or dark theme. Runs at sunrise and
-# sunset, on "darkman toggle|set" and when darkman starts with the sway session.
+# darkman hook (wlroots-session module): switch the desktop to the light or dark theme. Runs at
+# sunrise and sunset, on "darkman toggle|set" and when darkman starts with the session. The
+# wallpaper is the desktop layer's hook (/usr/share/darkman/wallpaper).
 # The waybar and the terminal (foot) always stay dark.
 
 set -uo pipefail
@@ -28,6 +29,3 @@ if [[ $1 == light ]]; then
 else
 	makoctl mode -r light >/dev/null
 fi
-
-# Wallpaper from the folder of the new mode (pickwall)
-systemctl --user start --no-block pickwall.service

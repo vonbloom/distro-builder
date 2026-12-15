@@ -1,0 +1,49 @@
+#!/usr/bin/env bash
+# Usage: wpaperd-config [light|dark]
+# Writes wpaperd's configuration (wpaperd.service): a slideshow on each monitor, a new image every
+# 5 minutes with a fade, from ~/.local/share/wallpapers/dia by day and .../nit by night (the
+# darkman mode, given or asked), or from the whole folder when that subfolder does not exist.
+# When the folder changes and wpaperd runs, each monitor fades at once to an image of the new folder
+# (a different one each, while there are enough). Exits 1 when there is no image to show
+# (wpaperd.service is then skipped: its ExecCondition).
+
+set -uo pipefail
+
+dir=$HOME/.local/share/wallpapers
+case ${1:-$(darkman get 2>/dev/null)} in
+light) sub=dia ;;
+dark) sub=nit ;;
+*) sub= ;;
+esac
+[[ -n $sub && -d $dir/$sub ]] && dir=$dir/$sub
+[[ -n $(find "$dir" -type f -print -quit 2>/dev/null) ]] || exit 1
+
+conf=${XDG_RUNTIME_DIR:?}/wpaperd/config.toml
+path=${dir//\\/\\\\}
+path=${path//\"/\\\"}
+new=$(cat <<EOF
+# Written by wpaperd-config (mango layer) for the darkman mode, again when the mode changes
+[any]
+path = "$path"
+duration = "5m"
+sorting = "random"
+transition-time = 1000
+EOF
+)
+# The same: not written again, or wpaperd would reload it and change every image
+[[ -f $conf && $(<"$conf") == "$new" ]] && exit 0
+mkdir -p "${conf%/*}"
+printf '%s\n' "$new" >"$conf"
+
+# wpaperd reloads the file a second or two later, and then each monitor keeps its image until its
+# next turn (up to 5 minutes). So each one gets an image of the new folder now; set-wallpaper
+# pauses that monitor's slideshow (the menu's choice stays so), resume-wallpaper starts it again.
+# No wpaperd yet (the service's ExecCondition): no monitor listed
+mapfile -t monitors < <(wpaperctl all-wallpapers 2>/dev/null | sed -n 's/^\([^:]*\): .*/\1/p')
+((${#monitors[@]})) || exit 0
+mapfile -t images < <(find "$dir" -type f | shuf -n "${#monitors[@]}")
+for i in "${!monitors[@]}"; do
+	wpaperctl set-wallpaper "${images[i % ${#images[@]}]}" "${monitors[i]}"
+	wpaperctl resume-wallpaper "${monitors[i]}"
+done
+exit 0

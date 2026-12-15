@@ -1,5 +1,5 @@
 // -*- mode: jsonc -*-
-// What mango's bars have in place of the sway modules of bar.jsonc
+// mango's modules of the bars, on the left (config.jsonc includes this file before bar.jsonc)
 {
     "modules-left": [
         "mango/workspaces",

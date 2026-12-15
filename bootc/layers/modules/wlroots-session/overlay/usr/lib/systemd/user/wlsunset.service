@@ -10,4 +10,4 @@ Restart=on-failure
 RestartSec=30
 
 [Install]
-WantedBy=sway-session.target
+WantedBy=graphical-session.target

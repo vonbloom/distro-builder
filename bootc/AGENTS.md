@@ -51,8 +51,8 @@
     `bootc-boot-count` counts it, three boots reboot at once (no SSH: `boot` just waits for a new
     boot ID), and the fourth must be the candidate again: its digest booted, latest's entry
     `+0-3`, `bootc-update` reporting "No update staged" (bootc upgrade skips the rollback) and
-    "Did not boot", the indicator's class `failed` (when the image has the sway layer). Then
-    `--from <repository>:latest`:
+    "Did not boot", the indicator's class `failed` (when the image has the wlroots-session module).
+    Then `--from <repository>:latest`:
     the current latest installed and booted, given a machine's state over SSH (`useradd`, the
     hostname, a line appended to `/etc/issue`, `fw allow 12345`, a file in `/var/lib`), `bootc
     switch` to the candidate inside the VM (the clients' pull: composefs, the signature, chunkah's
@@ -162,8 +162,8 @@
   for the waybar indicator. The version is the date tag, `org.opencontainers.image.version` (label
   and manifest annotation: README, problems found). `bootc-fetch-apply-updates.timer` stays
   disabled: it reboots by itself and only runs on ostree boots (`/run/ostree-booted`).
-- `arkdep-update-status` (sway layer) tells the two apart by `/arkdep/config`: arkdep when it
-  exists, bootc otherwise.
+- `arkdep-update-status` (wlroots-session module) tells the two apart by `/arkdep/config`: arkdep
+  when it exists, bootc otherwise.
 - Boot counting (since 2026-10-19; composefs bootc sets up none, `bootc-boot-failure-detection(7)`:
   "likely to be added in the future"; bootc's ostree backend leaves it to greenboot):
   - `bootc-boot-count` (base layer) is an extra `ExecStop=` of `bootc-finalize-staged.service`
@@ -376,10 +376,10 @@ Workstation module:
   written through) and removes the previous image. It also removes the services there that start
   something in userland (`Exec=/usr/bin/distrobox enter userland ...`) and the image no longer
   ships, and syncs them on every run, not only when it replaces the box: gvfs moved to the host
-  images (sway layer, below), and a box updated before the host image kept the old
+  images (wlroots-session module, below), and a box updated before the host image kept the old
   `org.gtk.vfs.Daemon.service`, which wins over the host's (`$XDG_DATA_HOME` comes first). Once
-  userland is replaced it runs `userland-update-status refresh` (sway layer, when present), so
-  the waybar notice goes whether the update ran from the module's click or from a terminal (it
+  userland is replaced it runs `userland-update-status refresh` (wlroots-session, if present),
+  so the waybar notice goes whether the update ran from the module's click or from a terminal (it
   stayed until the hourly check when only the click refreshed it, 2026-10-16). `--dry-run` shows
   what would change; an older tag as argument goes back to it. `playground` keeps its image and its experiments until
   `userland-update --playground`, which moves it to userland's image and reinstalls the packages
@@ -459,41 +459,48 @@ Flatpak module (`layers/modules/flatpak`, since 2026-11-30):
   the first `t480-kde` install without Brave overnight: no Wi-Fi at the first try, and
   `OnUnitActiveSec=` counts monotonic time, which stops while suspended.
 
-Sway layer (`layers/desktop/sway`):
+wlroots-session module (`layers/modules/wlroots-session`, since 2026-12-15; the part of the sway
+layer that mango shares, `desktop/sway` and `desktop/mango` go after it):
 
 - **Menus**: every system menu is a rofi script in `usr/bin` (e.g. `power-menu`, bound to
   `$mod+Shift+e` and the waybar power button), using the system theme (`/etc/rofi.rasi`). Do not add
-  GTK menus (waybar `menu-file`) or swaynag dialogs. `keys-menu` (`$mod+F1`) lists the `bindsym`
-  lines of the running sway config: when adding a binding with a new kind of command, add its
-  Catalan description to `describe()` there (otherwise the raw command is shown).
-- **Light/dark mode**: `darkman` (started by `sway-session.target`, location in
-  `/etc/xdg/darkman/config.yaml`) runs `/usr/share/darkman/desktop-theme light|dark` at sunrise
-  and sunset (`darkman toggle`: `$mod+Shift+t`, power menu). It sets gsettings `color-scheme`
-  (apps through xdg-desktop-portal-gtk), `gtk-theme` (`adw-gtk3[-dark]`; icons stay Adwaita),
-  the rofi theme (`~/.local/share/rofi/themes/current.rasi`), the mako mode
-  `light` and the wallpaper folder (`pickwall`: `~/.local/share/wallpapers/{dia,nit}`). Waybar,
-  foot and VS Code (no `window.autoDetectColorScheme` in the dotfiles) stay dark on purpose. New
-  themed components belong in that hook.
-- **sway autostart** (`etc/zsh/zlogin`): a login shell starts sway only when `$TTY` is `/dev/tty1`.
-  It used `XDG_VTNR -eq 1`, which every process of the graphical session inherits: after an attach
-  over SSH, tmux marks `DISPLAY` and `WAYLAND_DISPLAY` removed in that session
-  (`update-environment`), so each new window or pane ran zlogin, tried a second sway and closed at
-  once (2026-10-12). A `~/.config/zsh/.zlogin` turns it off.
-- **Secret Service** (sway layer, since 2026-10-08): `gnome-keyring` (11 MB with gcr and gcr-4;
-  `oo7` has fewer dependencies but takes 25 MB and is 0.6), started by
+  GTK menus (waybar `menu-file`) or swaynag dialogs. The shortcuts menu is each desktop's
+  (`keys-menu`, `mango-keys`).
+- **Light/dark mode**: `darkman` (started by `graphical-session.target`, location in
+  `/etc/xdg/darkman/config.yaml`) runs the scripts of `/usr/share/darkman` (`desktop-theme`, and
+  `wallpaper`, the desktop layer's) with `light|dark` at sunrise and sunset (`darkman toggle`:
+  `$mod+Shift+t`, power menu). `desktop-theme` sets gsettings `color-scheme` (apps through
+  xdg-desktop-portal-gtk), `gtk-theme` (`adw-gtk3[-dark]`; icons stay Adwaita), the rofi theme
+  (`~/.local/share/rofi/themes/current.rasi`) and the mako mode `light`; `wallpaper` switches the
+  wallpaper folder (`~/.local/share/wallpapers/{dia,nit}`). Waybar, foot and VS Code (no
+  `window.autoDetectColorScheme` in the dotfiles) stay dark on purpose. New themed components belong
+  in `desktop-theme`.
+- **The session's units** hang from `graphical-session.target` (`WantedBy`, `PartOf`, `After`,
+  `Requisite` for waybar and the portal), which `sway-session.target` and `mango-session.target`
+  bind. Its `StopWhenUnneeded` does not stop it when the compositor's target stops: `Requisite=`
+  keeps it needed, and stopping only `sway-session.target` left waybar and swayidle restarting with
+  no display (2026-12-15). So `power-menu` stops `graphical-session.target` itself before the
+  compositor quits, from a scope of its own (`systemd-run --scope`): from the bar's button it runs
+  inside `waybar.service`, and the stop killed it before the quit (sway stayed, with no bar; a
+  stand-in unit, 2026-12-15). `graphical-session.target.d/darkman.conf` wants darkman (its own
+  `[Install]` says `default.target`, disabled by the preset).
+- **Desktops**: `power-menu` tells mango by `MANGO_INSTANCE_SIGNATURE`; anything else that talks to
+  the compositor (the wallpaper, the shortcuts menu, the bar's left side) is the desktop layer's.
+- **Secret Service** (since 2026-10-08; the sway layer's until 2026-12-15): `gnome-keyring` (11 MB
+  with gcr and gcr-4; `oo7` has fewer dependencies but takes 25 MB and is 0.6), started by
   `gnome-keyring-daemon.socket` (user preset) and unlocked at the tty login by `pam_gnome_keyring`
   in `etc/pam.d/login` (overrides util-linux's file: keep it in line with it) and kept in sync on a
   password change by `etc/pam.d/passwd` (shadow's). Brave and VS Code run in the userland box and
-  reach it on the host's session bus, but on sway they do not detect it: the dotfiles set
+  reach it on the host's session bus, but on sway and mango they do not detect it: the dotfiles set
   `--password-store=gnome-libsecret` (`brave-origin-flags.conf`, `~/.vscode/argv.json`) once the images
   have the keyring. Check with `secret-tool store --label=t a b` and `secret-tool lookup a b`.
   gcr-4 also brings `gcr-ssh-agent`, which sets `SSH_AUTH_SOCK` for the systemd user manager: the
   user preset disables it (and openssh's `ssh-agent.socket`), SSH keys are gpg-agent's. The user
   preset has no `disable *`, so every packaged user unit with an `[Install]` section is enabled.
-- **gvfs** (sway layer, since 2026-10-21; in the userland box before): GIO reaches `smb://` only
-  where a gvfs daemon runs, so it went to the host, where the file dialogs are. The host's
-  gvfsd-fuse mounts shares under `/run/user/<uid>/gvfs/smb-share:...`, which the boxes see because
-  `/run/user/<uid>` is `rslave` in them; a gvfsd started in a box (the old
+- **gvfs** (since 2026-10-21, the sway layer's until 2026-12-15; in the userland box before): GIO
+  reaches `smb://` only where a gvfs daemon runs, so it went to the host, where the file dialogs
+  are. The host's gvfsd-fuse mounts shares under `/run/user/<uid>/gvfs/smb-share:...`, which the
+  boxes see because `/run/user/<uid>` is `rslave` in them; a gvfsd started in a box (the old
   `org.gtk.vfs.Daemon.service`) mounted it in the box's namespace only. Thunar in the box keeps
   `gvfs` (GIO's client module) and talks to the host's daemon over the session bus, so it still
   opens `smb://` and mounts shares. gvfs adds ~11 MB of packages (smbclient the most) and no user
@@ -513,27 +520,62 @@ Sway layer (`layers/desktop/sway`):
   nothing of the network in the repository. Right after squeezelite reconnects (a restart, a
   resume) Lyrion may still list the port of the dead connection: it then takes the connected
   player at the same IP (the first version stayed hidden after quick restarts). `python` is listed
-  in the sway layer for it, though apparmor already pulls it in.
+  in this module for it, though apparmor already pulls it in.
 - **Waybar icons**: the font is JetBrainsMono Nerd Font, which lacks Font Awesome 5/6 codepoints
   (e.g. `U+F590`, `U+F769`): use Nerd Font glyphs (`md-*`) and check new ones with
   `fc-list ":charset=<hex>"`.
-- **Waybar config**: module settings and the layout live in `/etc/xdg/waybar/bar.jsonc`;
-  `config.jsonc` only lists the bars per output and includes it. The external monitors' bar
+- **Waybar config**: module settings and the layout live in `/etc/xdg/waybar/bar.jsonc`, the
+  compositor's modules (workspaces, mode, window: `sway/*`, `mango/*`) in the desktop layer's
+  `compositor.jsonc`; `config.jsonc` only lists the bars per output and includes both (the first
+  file that sets a key wins; waybar merges objects key by key). The external monitors' bar
   overrides `modules-right` without `backlight` (keys in the including bar win), so add or remove
   right-side modules in both lists. Test a change with `waybar -c <copy>/config.jsonc` (rewrite the
   absolute include path to the copy).
 
+Sway layer (`layers/desktop/sway`: sway itself, on top of the wlroots-session module):
+
+- **sway autostart** (`etc/zsh/zlogin`): a login shell starts sway only when `$TTY` is `/dev/tty1`.
+  It used `XDG_VTNR -eq 1`, which every process of the graphical session inherits: after an attach
+  over SSH, tmux marks `DISPLAY` and `WAYLAND_DISPLAY` removed in that session
+  (`update-environment`), so each new window or pane ran zlogin, tried a second sway and closed at
+  once (2026-10-12). A `~/.config/zsh/.zlogin` turns it off.
+- **Shortcuts menu**: `keys-menu` (`$mod+F1`) lists the `bindsym` lines of the running sway config:
+  when adding a binding with a new kind of command, add its Catalan description to `describe()`
+  there (otherwise the raw command is shown).
+- **Wallpaper**: `pickwall` (`pickwall.timer`, every 5 minutes, and the darkman hook
+  `/usr/share/darkman/wallpaper`) gives every monitor one image of the mode's folder through
+  `swaymsg output * bg`; `wallpaper-menu` (`$mod+Shift+w`) the chosen one.
+
 Mango layer (`layers/desktop/mango`, the `p14s-mango` image, since 2026-12-14, a trial):
 
-- On top of the sway layer, not beside it: a trial leaves the daily images' layer almost alone. If
-  mango stays, what both share leaves `desktop/sway` for a module, as podman's units did for KDE.
-- The session: mango imports its environment and starts its package's `mango-session.target`, whose
-  drop-in wants `sway-session.target`, where the sway layer's units hang. On its way out mango stops
-  `graphical-session.target` without waiting: waybar can lose the display first and stay "failed"
-  until the next login, which starts it as usual.
-- The sway layer's scripts that talk to the compositor tell mango by `MANGO_INSTANCE_SIGNATURE`
-  (`set-wallpaper`, `power-menu`), so they also work when sway is started from this image. Its
-  waybar then lacks the workspaces: `config.jsonc` is mango's.
+- Beside the sway layer since 2026-12-15 (on top of it the day before: a trial that left the daily
+  images' layer almost alone): what both share is the wlroots-session module, and the image has no
+  sway. `host/p14s` still brings `/etc/sway/config.d/60-outputs.conf`, unused here.
+- The session: mango imports its environment and starts its package's `mango-session.target`, which
+  binds `graphical-session.target`, where the module's units hang. Quitting other than through
+  `power-menu` (which stops the target first), mango stops `graphical-session.target` without
+  waiting: waybar, wpaperd and foot's server lose the display first and stay "failed" until the next
+  login, which starts them as usual.
+- **Wallpaper**: `wpaperd` (`wpaperd.service`), because mango never animates the background layer
+  (`src/animation/layer.c` leaves out the background and bottom layers: a new swaybg over the old
+  one shows at once). `wpaperd-config` writes its configuration to
+  `$XDG_RUNTIME_DIR/wpaperd/config.toml`: as the unit's `ExecCondition` (no image: the unit is
+  skipped, not failed) and from the darkman hook `wallpaper` at each switch. The key is
+  `transition-time`: 1.3.0's man page says `transition_time`, which it ignores (300 ms). A rewritten
+  file is reloaded 0.5 to 2 s later, and a monitor then keeps its image until its turn (up to
+  `duration`); `wpaperctl next-wallpaper` right after the write still took the old folder. So
+  `wpaperd-config` also gives each monitor an image of the new folder (`wpaperctl set-wallpaper
+  <image> <monitor>`, which pauses that monitor's slideshow, then `resume-wallpaper`), and writes
+  nothing when the folder is the same (a reload alone changes nothing visible, but the check keeps
+  it quiet). An empty file (a write caught halfway) leaves wpaperd running with its images.
+  `wallpaper-menu` uses `set-wallpaper` alone: the choice stays until the next switch. Random
+  sorting is drawn per monitor: two can show the same image.
+- **wpaperd's cost** (headless mango, two 2560x1440 outputs and a 1920x1080 one, 2026-12-15): per
+  change 0.15 s of CPU and 0.18 s of GPU in wpaperd, next to nothing in mango; 46 MiB PSS and
+  225 MiB of VRAM (its GL textures; to check on the P14s, where mango already holds ~680 of the
+  iGPU's 2048 MiB). awww 0.12 (formerly swww) was left out: its transitions are drawn by the CPU
+  (0.7 s in awww and 0.35 s in mango per change, 72 MiB of shared buffers), and an output it did not
+  know (a dock's new connector name) stayed blank until the next change.
 - Waybar rather than mangobar (0.2.3, 2026-12-14): Waybar 0.16 has `mango/*` modules, and mangobar
   has no tooltips, no JSON output for custom modules (the class and tooltip of our three
   indicators), no temperature module, and only an AUR `-git` package.
@@ -559,10 +601,13 @@ Mango layer (`layers/desktop/mango`, the `p14s-mango` image, since 2026-12-14, a
 - `enable_monitor` (the lid opened while docked) does not apply the monitor rules: in the headless
   test the panel came back after the other outputs (x 6400) instead of at 0,540. Not seen on the
   P14s yet.
-- Tested in a container with systemd (the userland image, the two layers' packages and overlays),
-  `WLR_BACKENDS=headless WLR_HEADLESS_OUTPUTS=3` and the render node: the units, the shortcuts (a
-  virtual keyboard with the `es` keymap; `wtype -M logo -k` does not trigger binds, its keycodes are
-  its own), the rules, `wtype`'s text, the lock, the exit, and sway from the same image. The
+- Tested in a container with systemd (the userland image, the packages and overlays of the image's
+  layers but base, laptop and workstation), `WLR_BACKENDS=headless WLR_HEADLESS_OUTPUTS=3` and the
+  render node: the units, the shortcuts (a virtual keyboard with the `es` keymap; `wtype -M logo -k`
+  does not trigger binds, its keycodes are its own), the rules, `wtype`'s text, the lock, the exit,
+  the wallpaper (a darkman switch, the menu with a stand-in `rofi`). The `p14s` layers the same way
+  for sway, whose binary has `cap_sys_nice`: its exec fails in the container (`Operation not
+  permitted`) until `setcap -r /usr/bin/sway` there. The
   container needs a machine-id before its first boot (`systemd-machine-id-setup`), or dbus-broker
   fails. Not testable there: the lid, the monitor rules by serial number, the touchpad, suspend.
 - `mango-window-homes`, in a headless mango without systemd (`WLR_HEADLESS_OUTPUTS=0`):

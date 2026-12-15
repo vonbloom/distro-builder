@@ -1,9 +1,9 @@
 # The P14s with mangowm instead of sway: the layers of this image, applied in this order, then this
-# directory itself (bootc/apply-layers). desktop/mango goes on top of desktop/sway: it uses that
-# layer's session (waybar, mako, rofi, portals...). host/p14s brings the hardware and the hostname
+# directory itself (bootc/apply-layers). The session around mango (waybar, mako, rofi, portals...)
+# is the wlroots-session module's, as on sway; host/p14s brings the hardware and the hostname
 base
 modules/laptop
 modules/workstation
-desktop/sway
+modules/wlroots-session
 desktop/mango
 host/p14s

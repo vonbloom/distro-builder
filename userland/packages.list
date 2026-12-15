@@ -24,7 +24,7 @@ brave-origin-bin pipewire-pulse libpulse
 visual-studio-code-bin podman git
 # adw-gtk-theme: the GTK3 theme darkman switches between light and dark on the host (shared dconf).
 # gvfs: GIO's client of the host's gvfs daemon (smb:// in Thunar); the daemon and its backends
-# (gvfs-smb) are the host images' (sway layer)
+# (gvfs-smb) are the host images' (wlroots-session module)
 thunar gvfs adw-gtk-theme
 # remote-viewer: the screen of test VMs (iso/test-vm, VNC or SPICE with sound) and the SPICE
 # console of Proxmox VMs (dotfiles vm-console --spice); exported

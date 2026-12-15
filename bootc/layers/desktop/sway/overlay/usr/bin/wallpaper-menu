@@ -7,4 +7,4 @@ set -uo pipefail
 dir=$HOME/.local/share/wallpapers
 choice=$(find "$dir" -type f -printf '%P\n' | sort |
 	rofi -dmenu -i -no-custom -p "Fons de pantalla") || exit 0
-set-wallpaper "$dir/$choice"
+swaymsg "output * bg \"$dir/$choice\" fill"

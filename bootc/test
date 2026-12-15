@@ -58,9 +58,9 @@ OVMF_VARS=${OVMF_VARS:-/usr/share/OVMF/OVMF_VARS_4M.fd}
 # root was btrfs, whose fs-verity bug with compressed extents logged it for intact data)
 FAILURE='Failed to start|Failed with result|Dependency failed|emergency mode|Emergency Shell|Kernel panic|FILE CORRUPTED'
 # Not the lines of user managers (systemd[<pid>] other than 1): the only one here is root's,
-# started by the test's own SSH login, whose sway layer units have no business running (pipewire's
-# ConditionUser=!root left wireplumber with "Dependency failed"). No user manager runs for root on
-# a real machine: root is locked, and sudo starts none
+# started by the test's own SSH login, whose session units (wlroots-session module) have no business
+# running (pipewire's ConditionUser=!root left wireplumber with "Dependency failed"). No user
+# manager runs for root on a real machine: root is locked, and sudo starts none
 USER_MANAGER='systemd\[(1[0-9]+|[2-9][0-9]*)\]:'
 
 [[ -e /dev/kvm ]] || { echo "No /dev/kvm: the boot test needs KVM" >&2; exit 1; }

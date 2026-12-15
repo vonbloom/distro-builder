@@ -1,0 +1,17 @@
+[Unit]
+Description=Waybar status bar
+# Started with the graphical session (graphical-session.target, which sway-session.target and
+# mango-session.target bind), once the compositor has imported its environment, and stopped with it
+PartOf=graphical-session.target
+After=graphical-session.target
+Requisite=graphical-session.target
+
+[Service]
+# Executa el binari de Waybar
+ExecStart=/usr/bin/waybar
+# Si la barra peta (per un canvi de config o error), systemd la reiniciarà sola
+Restart=on-failure
+RestartSec=2
+
+[Install]
+WantedBy=graphical-session.target

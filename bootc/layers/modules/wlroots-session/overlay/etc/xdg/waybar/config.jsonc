@@ -1,0 +1,27 @@
+// -*- mode: jsonc -*-
+// One bar per output, both from compositor.jsonc (the desktop layer's modules: workspaces, window)
+// and bar.jsonc: the first file that sets a key wins, and keys set here win over both. The
+// brightness module only controls the laptop panel, so the external monitors' bars leave it out.
+[
+    {
+        "output": "eDP-1",
+        "include": ["/etc/xdg/waybar/compositor.jsonc", "/etc/xdg/waybar/bar.jsonc"]
+    },
+    {
+        "output": ["!eDP-1", "*"],
+        "include": ["/etc/xdg/waybar/compositor.jsonc", "/etc/xdg/waybar/bar.jsonc"],
+        "modules-right": [
+            "custom/arkdep",
+            "custom/userland",
+            "custom/music",
+            "pulseaudio",
+            "network",
+            "cpu",
+            "memory",
+            "temperature",
+            "battery",
+            "tray",
+            "custom/power"
+        ]
+    }
+]

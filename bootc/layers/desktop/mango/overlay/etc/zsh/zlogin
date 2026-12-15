@@ -2,7 +2,7 @@ if [[ -f $HOME/.config/zsh/.zlogin ]]; then
     return
 fi
 # The sway layer's zlogin with mango in place of sway: only on the first virtual console itself (the
-# reason is there). sway is still in the image: run "sway" on another console if mango fails.
+# reason is there).
 if [[ $TTY == /dev/tty1 && -z $DISPLAY && -z $WAYLAND_DISPLAY ]]; then
     exec systemd-cat -t mango mango
 fi

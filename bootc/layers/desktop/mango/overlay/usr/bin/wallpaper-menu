@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+# Wallpaper picker (rofi) for ~/.local/share/wallpapers (subfolders dia/ and nit/ included),
+# opened by $mod+Shift+w: the image goes to the focused monitor and stays there, its slideshow
+# paused, until the next light/dark switch (wpaperd-config).
+
+set -uo pipefail
+
+dir=$HOME/.local/share/wallpapers
+choice=$(find "$dir" -type f -printf '%P\n' | sort |
+	rofi -dmenu -i -no-custom -p "Fons de pantalla") || exit 0
+monitor=$(mmsg get all-monitors | python3 -c 'import json, sys
+print(next(m["name"] for m in json.load(sys.stdin)["monitors"] if m["active"]))') || exit 1
+wpaperctl set-wallpaper "$dir/$choice" "$monitor"
