@@ -93,6 +93,7 @@ button:hover {
 #custom-media,
 #custom-arkdep,
 #custom-userland,
+#custom-firmware,
 #custom-music,
 #tray,
 #mode,
@@ -351,6 +352,10 @@ label:focus {
 
 #custom-userland.available {
     background-color: #00796b;
+}
+
+#custom-firmware.available {
+    background-color: #7b1fa2;
 }
 
 /* What this machine's squeezelite plays (music-status) */

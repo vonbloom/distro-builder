@@ -13,6 +13,7 @@
         "modules-right": [
             "custom/arkdep",
             "custom/userland",
+            "custom/firmware",
             "custom/music",
             "pulseaudio",
             "network",

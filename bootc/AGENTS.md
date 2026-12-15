@@ -526,6 +526,12 @@ layer that mango shares, `desktop/sway` and `desktop/mango` go after it):
   resume) Lyrion may still list the port of the dead connection: it then takes the connected
   player at the same IP (the first version stayed hidden after quick restarts). `python` is listed
   in this module for it, though apparmor already pulls it in.
+- **Firmware module** (`custom/firmware`, `firmware-update-status`, Python; 2026-12-15):
+  `fwupdmgr get-updates --json` as the user (D-Bus, no polkit), which also lists the updates a
+  closed lid holds back (`Problems: lid-is-closed`, flag `updatable-hidden`): the tooltip marks
+  them. The call starts fwupd (D-Bus activated, about 50 MB resident) when it is not running. The
+  click runs in a scope of its own, as userland's, and refreshes the module (SIGRTMIN+10) once
+  fwupdmgr ends. KDE has no such module: Discover's fwupd backend notifies in the tray.
 - **Waybar icons**: the font is JetBrainsMono Nerd Font, which lacks Font Awesome 5/6 codepoints
   (e.g. `U+F590`, `U+F769`): use Nerd Font glyphs (`md-*`) and check new ones with
   `fc-list ":charset=<hex>"`.

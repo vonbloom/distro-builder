@@ -15,6 +15,7 @@
     "modules-right": [
         "custom/arkdep",
         "custom/userland",
+        "custom/firmware",
         "custom/music",
         // "idle_inhibitor",
         "pulseaudio",
@@ -194,6 +195,14 @@
         "interval": 3600,
         "signal": 9,
         "on-click": "userland-update-status update"
+    },
+    "custom/firmware": {
+        // Firmware updates fwupd offers (hidden when there are none)
+        "exec": "firmware-update-status",
+        "return-type": "json",
+        "interval": 3600,
+        "signal": 10,
+        "on-click": "firmware-update-status update"
     },
     "custom/music": {
         // What this machine's squeezelite plays, from Lyrion (hidden when stopped or no player)
