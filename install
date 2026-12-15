@@ -2,12 +2,13 @@
 # Install the build units, the status page (generator and build trigger) and the web server, and
 # enable the timers (the userland image's weekly too)
 # (run as root on the build server). Idempotent: run it again after changes to systemd/ or serve/.
-# Usage: [SERVER=<address>] [ARKDEP_RECIPES="p14s ..."] [BOOTC_RECIPES="t480 p14s ..."] install
+# Usage: [SERVER=<address>] [ARKDEP_RECIPES="p14s ..."] [BOOTC_RECIPES="t480-kde ..."] install
 # SERVER, the server's address as the clients reach it, goes to /etc/distro-builder/config, which
 # the builds read (lib/config.sh); without it that file must exist already.
-# Weekly builds: the bootc images of BOOTC_RECIPES (default t480 and p14s, what each laptop runs) and
-# the arkdep images of ARKDEP_RECIPES (default none). The timers of the other recipes are disabled:
-# every recipe's builds stay available by hand (systemctl start, or the status page).
+# Weekly builds: the bootc images of BOOTC_RECIPES (default t480-kde and p14s-mango, what each
+# laptop runs) and the arkdep images of ARKDEP_RECIPES (default none). The timers of the other
+# recipes are disabled: every recipe's builds stay available by hand (systemctl start, or the status
+# page).
 
 set -euo pipefail
 
@@ -23,7 +24,7 @@ if [[ -n $server_env ]]; then
 fi
 
 read -ra arkdep_recipes <<<"${ARKDEP_RECIPES-}"
-read -ra bootc_recipes <<<"${BOOTC_RECIPES-t480 p14s}"
+read -ra bootc_recipes <<<"${BOOTC_RECIPES-t480-kde p14s-mango}"
 timers=()
 for recipe in "${arkdep_recipes[@]}"; do timers+=("build-image@$recipe.timer"); done
 for recipe in "${bootc_recipes[@]}"; do timers+=("build-bootc@$recipe.timer"); done

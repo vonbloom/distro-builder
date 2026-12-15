@@ -49,9 +49,10 @@ partition. The way (decided 2026-12-11): back it up with `restic-backup`, `insta
         to `~/.local/state`, in the backup, the same day).
       - The development databases, from their pre-backup dump: every row back. Their data directory
         was in the backup too, copied while PostgreSQL ran: not used.
-- [ ] `p14s` built weekly: in `install`'s default `BOOTC_RECIPES` since 2026-12-14, the
-      first build the same day, with the recipe's first update test. Left: the P14s's first update
-      by `bootc-update`.
+- [ ] The P14s's image built weekly: `p14s` in `install`'s default `BOOTC_RECIPES` since
+      2026-12-14, the first build the same day, with the recipe's first update test; `p14s-mango`
+      in its place since 2026-12-15 (and `t480-kde` in place of `t480`). Left: the P14s's first
+      update by `bootc-update`.
 - [x] Hibernation on bootc (a swap partition and `resume=`): in a VM, and on the P14s itself, docked
       (2026-12-14): same boot, both monitors, network, sound and containers back, no new error.
 - [ ] The arkdep recipes (`image/`), `install-arkdep` on the ISO and the arkdep parts of the docs go,

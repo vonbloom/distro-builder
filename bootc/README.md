@@ -2,9 +2,10 @@
 
 [bootc](https://github.com/bootc-dev/bootc) images of the hosts, in place of arkdep's, based on the
 Arch image of [bootcrew/mono](https://github.com/bootcrew/mono). The T480 runs bootc since
-2026-10-08 (`t480`; `t480-kde`, the same machine with KDE Plasma, is built by hand) and the P14s
-since 2026-12-14 (`p14s`; `p14s-mango`, with mangowm, by hand too); `../install` sets the schedules,
-weekly for both. Implementation notes and pitfalls: `AGENTS.md` in this directory.
+2026-10-08 and the P14s since 2026-12-14. `../install` sets the schedules: since 2026-12-15 weekly
+`t480-kde` (the T480 with KDE Plasma) and `p14s-mango` (the P14s with mangowm), what the laptops
+run; `t480` and `p14s`, with sway, are built by hand. Implementation notes and pitfalls:
+`AGENTS.md` in this directory.
 
 - `layers/`: what goes into the images, one directory per layer (`docs/layers.md`): `base` (boot,
   administration, the registry and bootc updates), `modules/laptop` (power, Wi-Fi, Bluetooth),
@@ -75,7 +76,7 @@ weekly for both. Implementation notes and pitfalls: `AGENTS.md` in this director
   the signatures of images no tag names any more (a second build of the same day replaces the
   image of that date), and garbage-collects the registry (`--dry-run` shows what it would do). Both run under the same lock as the arkdep builds, one at a time.
 - Scheduled weekly by `build-bootc@<recipe>.timer` for the recipes in `BOOTC_RECIPES` of
-  `install` (default `t480 p14s`); run it now, for any recipe, with
+  `install` (default `t480-kde p14s-mango`); run it now, for any recipe, with
   `sudo systemctl start build-bootc@p14s` and follow it with `journalctl -fu build-bootc@p14s`.
 - On a bootc system `bootc-update.timer` (after boot and every 4 hours, skipped away from home)
   downloads and stages the newest image of its tag; it starts on the next boot. The waybar
@@ -407,9 +408,10 @@ hardware. What differs:
   locked, System Settings cannot bring it back) and not the firmware's logo again (`fbcon=nodefer`,
   `AGENTS.md`).
 
-Building: `sudo systemctl start build-bootc@t480-kde` on the server, or the status page; weekly
-once in `BOOTC_RECIPES` of `install`. Installing: `/root/install --host t480-kde ...` (the model
-only picks `t480` by itself), or switching an installed T480, from either image to the other:
+Building: weekly (`BOOTC_RECIPES` of `install`, since 2026-12-15); now, `sudo systemctl start
+build-bootc@t480-kde` on the server, or the status page. Installing: `/root/install --host t480-kde
+...` (the model only picks `t480` by itself), or switching an installed T480, from either image to
+the other:
 
 ```sh
 sudo bootc switch <server>:5000/t480-kde:latest   # back: <server>:5000/t480:latest
@@ -438,9 +440,10 @@ mango. The session around it is sway's (`modules/wlroots-session`: waybar, rofi'
 lock, the light and dark themes, the portals), but sway itself is not in the image: if mango fails,
 log in on tty2 and switch back to `p14s` (below).
 
-Build it on the server with `sudo systemctl start build-bootc@p14s-mango`, or from the status page.
-It has no weekly build: a machine that follows it gets no updates until the next one by hand. Then,
-on the P14s (the home is the same):
+It builds weekly (`BOOTC_RECIPES` of `install`, since 2026-12-15); now, `sudo systemctl start
+build-bootc@p14s-mango` on the server, or the status page. `p14s` no longer builds weekly: before
+going back to it, build it by hand, or the machine gets the last image built. On the P14s (the
+home is the same):
 
 ```sh
 sudo bootc switch <server>:5000/p14s-mango:latest   # back: <server>:5000/p14s:latest

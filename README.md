@@ -109,7 +109,7 @@ sudo SERVER=<address> ~/distro-builder/install   # also ARKDEP_RECIPES="p14s t48
 creates `/mnt/repo/registry`, `/mnt/repo/bootc` and `/mnt/repo/userland`, installs the polkit rule
 of the build trigger, enables `build-aur.timer`, `build-userland.timer`, the weekly
 `build-image@<recipe>.timer` of the recipes in `ARKDEP_RECIPES` (default none) and
-`build-bootc@<recipe>.timer` of those in `BOOTC_RECIPES` (default `t480 p14s`),
+`build-bootc@<recipe>.timer` of those in `BOOTC_RECIPES` (default `t480-kde p14s-mango`),
 `distro-status.timer`, `distro-trigger.socket` and `podman-auto-update.timer`, and (re)starts the web
 server and the registry. The defaults are the bootc images both laptops run; no machine runs an
 arkdep one since 2026-12-14 (to be removed, `docs/todo.md`). The other recipes' timers are disabled,
