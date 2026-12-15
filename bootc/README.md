@@ -436,6 +436,14 @@ The shortcuts are sway's (`$mod+F1` lists them), except:
   scrolling strip, `$mod+w` tabs, `$mod+n` the next one. `$mod+b` and `$mod+v` choose the split only
   in the `dwindle` layout, the closest to sway's. There is no focus on a parent container
   (`$mod+a`), and `$mod+space` goes to the previous window.
+- **Monitors that come back**: undocked, every window goes to the laptop panel and keeps its tag
+  number (the windows of both monitors' tag 1 end up together on the panel's). Docked again,
+  `mango-window-homes` sends each window back to the monitor it was on, recognised by its serial
+  number, and to its tag; one moved by hand to another monitor goes back to that one. At another
+  dock a window goes to the monitor in the same place (the panel, or the first, second... monitor
+  from the left), and from then on that dock keeps its own arrangement. For those places to be the
+  desk's, the other dock's monitors need a rule in `host.conf` like the Dells': without one mango
+  lines them up in the order they appear.
 
 Options to try go in `~/.config/mango/local.conf`, without building anything (the header of
 `/etc/mango/config.conf` says how): `animations=0`, `border_px=2`, `blur=1`...

@@ -1,0 +1,14 @@
+[Unit]
+Description=Torna les finestres de mango al seu monitor quan torna
+# mango recalls a window's monitor by its connector name, which a dock can change (mango-window-homes)
+PartOf=mango-session.target
+After=mango-session.target
+Requisite=mango-session.target
+
+[Service]
+ExecStart=/usr/bin/mango-window-homes
+Restart=on-failure
+RestartSec=2
+
+[Install]
+WantedBy=mango-session.target

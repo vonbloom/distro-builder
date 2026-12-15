@@ -544,12 +544,32 @@ Mango layer (`layers/desktop/mango`, the `p14s-mango` image, since 2026-12-14, a
 - The config: a value has 255 bytes at most; a `bind`'s arguments are split at commas; with two
   equal binds the first one wins and `mango -p` exits 1. A `source_optional` file is watched only if
   its directory exists when the config is read.
+- mango remembers the monitor a window had to leave only by its connector name (`oldmonname`, in
+  0.19.15 and on main, 2026-12-15), and the dock's MST connectors get new numbers on a hot replug
+  (DP-4 and DP-5 at boot, DP-6 and DP-7 once the monitors were switched off and on, 2026-12-15): the
+  windows stayed on the first monitor back. `mango-window-homes` remembers monitors by EDID, falls
+  back to a monitor's place (panel, first or second from the left) at another dock, and moves
+  windows with `mmsg dispatch client,<id>,tagmon,^<name>$,1` (the 1 keeps the tag). Moves made
+  while the monitors change, and its own, are not the user's: only a move between two monitors
+  that are both on is remembered.
+- `mmsg watch` sends the whole state with every event, one per frame while windows animate. A
+  reader must drain it all the time, also while it dispatches: mango drops a watch whose socket is
+  full, and `mmsg` then ends as if mango had gone (the first `mango-window-homes` died so, and
+  forgot every window).
+- `enable_monitor` (the lid opened while docked) does not apply the monitor rules: in the headless
+  test the panel came back after the other outputs (x 6400) instead of at 0,540. Not seen on the
+  P14s yet.
 - Tested in a container with systemd (the userland image, the two layers' packages and overlays),
   `WLR_BACKENDS=headless WLR_HEADLESS_OUTPUTS=3` and the render node: the units, the shortcuts (a
   virtual keyboard with the `es` keymap; `wtype -M logo -k` does not trigger binds, its keycodes are
   its own), the rules, `wtype`'s text, the lock, the exit, and sway from the same image. The
   container needs a machine-id before its first boot (`systemd-machine-id-setup`), or dbus-broker
-  fails. Not testable there: the lid, the monitors by serial number, the touchpad, suspend.
+  fails. Not testable there: the lid, the monitor rules by serial number, the touchpad, suspend.
+- `mango-window-homes`, in a headless mango without systemd (`WLR_HEADLESS_OUTPUTS=0`):
+  `create_virtual_output,DP-6` names a new output (`eDP-1` for the panel, a dock coming back under
+  other names), `disable_monitor` stands for unplugging (the same `monitor_close`;
+  `destroy_all_virtual_output` takes the panel's output too), monitor rules by name give the
+  places, and EDIDs bind-mounted over `/sys/class/drm` give the serial numbers.
 
 KDE layer (`layers/desktop/kde`, the `t480-kde` image, since 2026-11-30):
 

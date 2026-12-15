@@ -322,7 +322,7 @@ image's `VERSION_ID` (`initrd-release`); now only when a file it holds changes (
       `desktop/sway` and `host/{t480,p14s}` (a `packages.list` and an `overlay/` each, a host's
       `layers.list`), applied in order by `bootc/apply-layers` in the one Containerfile, and
       `image/arkdep-build.d` is frozen for the P14s. `desktop/mango` and `host/p14s-mango`
-      (2026-12-14) are written, not built yet. Still to do: an image per layer in the
+      (2026-12-14) are built, on trial on the P14s since 2026-12-14. Still to do: an image per layer in the
       registry (the base built once for every host, a host build reusing it), the audio modules and
       the thin client (`layers.md`).
       - The userland image stays apart from these layers (decided 2026-10-09). The host image takes
