@@ -1,14 +1,14 @@
 # Trial: the host images on fedora-bootc
 
 The bootc images are built today on Arch (`bootc/`, structure from bootcrew), a platform bootc does
-not support: `bootc` packaged here without SELinux, bootcrew's Arch image failing its CI since
-2026-09-03, btrfs untested upstream, and workarounds of our own (the pacman database moved to
-`/usr/lib/sysimage`, the bootc filesystem layout, dracut's bootc module, the overlays' modes). Fedora
-is bootc's reference platform: official base images (`quay.io/fedora/fedora-bootc`), bootc from the
-distribution, the ostree backend tested by upstream CI, greenboot (boot counting and automatic
-rollback), SELinux. Since 2026-10-09 the hosts only carry the system (kernel, firmware, sway,
-power, virtualization): the apps live in the userland box, which stays Arch. Plan: build a `t480`
-image on Fedora with the same pipeline, install it on the T480 with `bootc/install` (root
+not support: `bootc` packaged here without SELinux, bootcrew's Arch image failing its CI from
+2026-09-03 to 2026-12-06, btrfs untested upstream, and workarounds of our own (the pacman database
+moved to `/usr/lib/sysimage`, the bootc filesystem layout, dracut's bootc module, the overlays'
+modes). Fedora is bootc's reference platform: official base images (`quay.io/fedora/fedora-bootc`),
+bootc from the distribution, the ostree backend tested by upstream CI, greenboot (boot counting and
+automatic rollback), SELinux. Since 2026-10-09 the hosts only carry the system (kernel, firmware,
+sway, power, virtualization): the apps live in the userland box, which stays Arch. Plan: build a
+`t480` image on Fedora with the same pipeline, install it on the T480 with `bootc/install` (root
 reformatted, home kept), compare it with the Arch image for a few weeks. If it holds, the P14s
 (reinstalled anyway to leave arkdep) and later the thin client (`layers.md`) follow.
 

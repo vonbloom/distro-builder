@@ -668,17 +668,21 @@ Upstream issues with a local workaround, to drop when they are fixed in a bootc 
 Nothing here depends on them (bootc is built in `[aur]`, the Containerfile is ours): reports for
 other users of the Arch image.
 
-- [ ] bootcrew/mono#24 (2026-10-17): their Arch image has failed to build since 2026-09-03. bootc
+- [x] bootcrew/mono#24 (2026-10-17): their Arch image has failed to build since 2026-09-03. bootc
       links libselinux since bootc-dev/bootc@c3241ab77 (2026-09-02), and Arch's repositories don't
       have it. Checked by building `arch/Containerfile` here: it fails on `selinux/selinux.h`, and
       with `CARGO_OPTIONS='--no-default-features --features "install-to-disk pre-6.15"'` in
       `shared/build.sh` it builds and passes `bootc container lint`. `build.sh` is shared by every
       image, so the issue suggests the option for Arch only. Ubuntu has failed since the same day
       (not checked).
-- [ ] Comment on bootcrew/mono#23 (2026-10-17, DNS, #22): `L` does not replace an existing
+      - Closed 2026-12-06 by bootcrew/mono#48: `--no-default-features --features install-to-disk`
+        for Arch only (`BOOTC_BUILD_SELINUX`), as suggested. Their Arch CI passes again (checked
+        2026-12-16).
+- [x] Comment on bootcrew/mono#23 (2026-10-17, DNS, #22): `L` does not replace an existing
       `/etc/resolv.conf` either, `L+` does. On Arch the image has none, and systemd's own
       `systemd-resolve.conf` already has the link.
-      - No answer to either on 2026-10-19.
+      - Closed 2026-12-12 in favour of bootcrew/mono#51, which drops their entry and leaves
+        systemd's link.
 
 ## arkdep upstream
 
