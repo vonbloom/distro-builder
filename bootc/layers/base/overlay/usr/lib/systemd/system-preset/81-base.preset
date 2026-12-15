@@ -26,5 +26,9 @@ enable sshd.socket
 enable bootc-update.timer
 # Weekly TRIM: ext4 (the T480's /home) is mounted without discard
 enable fstrim.timer
+# Keeps fwupd's LVFS metadata fresh (fwupdmgr refresh, as the fwupd user). Without it get-updates
+# works from a stale list, and a release LVFS has since republished under another file name fails
+# to download with a 404 (the T480's Thunderbolt firmware, 2026-12-15)
+enable fwupd-refresh.timer
 
 disable *

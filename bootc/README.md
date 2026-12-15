@@ -81,6 +81,9 @@ weekly for both. Implementation notes and pitfalls: `AGENTS.md` in this director
   downloads and stages the newest image of its tag; it starts on the next boot. The waybar
   indicator (`arkdep-update-status`, same module as arkdep's) shows a staged image with its package
   changes; a click (or `sudo bootc-update`) looks for a newer one now.
+- Firmware: `fwupd-refresh.timer` keeps fwupd's list of LVFS releases fresh; `fwupdmgr
+  get-updates` shows what is pending and `sudo fwupdmgr update` applies it. fwupd holds back the
+  updates that run at boot (BIOS, EC, Intel ME) while the lid is closed: open it, on AC power.
 - Which image each boot started: `journalctl -u bootc-log-boot` (bootc 1.17.6 on), one line per
   boot with the image, its digest and its version. Every image shares the journal, so it keeps
   that history across updates and rollbacks (as far back as its 1 GiB cap allows).
