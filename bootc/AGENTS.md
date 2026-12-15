@@ -764,3 +764,38 @@ KDE layer (`layers/desktop/kde`, the `t480-kde` image, since 2026-11-30):
     the cross and on *Nou escriptori*. A centred taskbar moves the widget when the number of tasks
     changes. The tray indicator too: hidden, staged (icon, notification, popup, the reboot prompt),
     failed.
+- **Window homes** (`usr/share/kwin/scripts/distro-builder.windowhomes`, a declarative KWin
+  script, `EnabledByDefault`, which KWin honours unless the user's `kwinrc` `[Plugins]` says
+  otherwise): KWin's own `PlacementTracker` (`workspace.cpp`, `outputLayoutId`) keys placements
+  by the whole set of outputs (EDID identifier, serial and geometry of each), in memory, and
+  restores a window only to a set it already lived on. At another dock, or a set never seen (the
+  lid open instead of closed), windows stay where KWin evacuated them: through the placeholder
+  output (`Placeholder-1`, the only entry of `Workspace.screens` while no monitor is on: the lid
+  closed, undocked), all on the first monitor that comes (the T480, 2026-12-15: Brave left and
+  Dolphin right at one dock, both left at the next). The rules are mango-window-homes', in
+  `homes.js` (no KWin types: tested with `qml` offscreen, `QT_FORCE_STDERR_LOGGING=1`).
+  - Identity: maker, model, serial (KWin's `serialNumber` falls back to the EDID's decimal
+    serial); the connector name without one. The placeholder is left out.
+  - KWin moves windows (evacuation, its tracker's restore) inside `updateOutputs`, before it
+    emits `outputsChanged` (`screensChanged`): a move counts as the user's only while the set of
+    monitors is the one of the script's last settle, which runs 1 s after the last change (a dock
+    brings MST monitors one by one). Places are recorded only from a set that lost none: left one
+    by one, the last monitor would take place 0. KWin's restore runs first; the script only logs
+    (`window homes: <class> to <output>`) and moves what is still elsewhere.
+  - `sendClientToScreen` (`Window::sendToOutput`) keeps the relative position, maximize and
+    tiles, and does not touch virtual desktops. Per-output virtual desktops (a KWin 6.8 option, off
+    by default) are not handled.
+  - QML's `Item` has a `state` property: `property var state` collides (the record is `record`).
+  - `isScriptLoaded` is true even when the QML fails; KWin prints its errors with the file's path,
+    which `bootc/test-desktop` looks for in `kwin.log` (checked with a broken copy). Its two
+    screens cannot tell the script's moves from KWin's own.
+  - Tested 2026-12-15 on the T480, over SSH, in `dbus-run-session -- kwin_wayland --virtual
+    --output-count 5 --socket <name> --exit-with-session <script>` with `XDG_DATA_DIRS` naming a
+    copy of the script and a throwaway `XDG_CONFIG_HOME` (KWin saves the outputs' config there:
+    a second run starts from the first's layout). Docks are output sets switched by
+    `kscreen-doctor output.<n>.enable output.<n>.position.<x>,0 ...` (enabled without a position
+    they overlap at 0,0 and the windows' output stays the first), windows are `qml` files with a
+    `Window`, and helper scripts loaded through `org.kde.kwin.Scripting.loadScript` move
+    windows and `print()` them (`QT_LOGGING_RULES=kwin_scripting.debug=true`). Virtual outputs
+    have no EDID: identities are their names. Passed: two docks and back, a window moved by hand at
+    the second, a window on another desktop.

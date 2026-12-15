@@ -39,8 +39,8 @@ weekly for both. Implementation notes and pitfalls: `AGENTS.md` in this director
   state (a user, the hostname, an edited file, a port opened with `fw`, a file in `/var`),
   switched to the candidate with `bootc switch` and rebooted. An image with Plasma (`t480-kde`)
   also goes through `bootc/test-desktop`: a new user's first login, two screens, headless, in a
-  container of the image (about a minute), which must load the KDE layer's widgets and update
-  scripts without errors and show the image's defaults (Kickoff's logo, Task View, Dolphin, the
+  container of the image (about a minute), which must load the KDE layer's widgets, update
+  scripts and KWin script without errors and show the image's defaults (Kickoff's logo, Task View, Dolphin, the
   slideshow, the panel copied to the second screen, the tray's update indicator). Only when they
   all pass (no failed unit, the local state kept, the old image as the rollback, the update
   counted and marked good, the desktop's checks) do
@@ -369,6 +369,15 @@ hardware. What differs:
   (`plasma-panels-all-screens.service`). Once per screen: a panel removed from a screen stays
   removed (`~/.config/plasma-panels-all-screensrc` lists the screens done), and Plasma itself
   brings a screen's panel back when the screen returns.
+- Windows go back to their monitor. Undocked, they all go to the laptop panel; docked again, each
+  one goes back to the monitor it was on, recognised by its serial number, and one moved by hand to
+  another monitor goes back to that one. At another dock a window goes to the monitor in the same
+  place (the panel, or the first, second... monitor from the left), and from then on that dock
+  keeps its own arrangement: the rules of mango's `mango-window-homes` (below). Each window keeps
+  its virtual desktop. KWin alone brings windows back only when exactly the same monitors return,
+  and the script does not outlive a restart either (the windows are new). It is a KWin script, on
+  for every user: *Finestres al seu monitor* in System Settings, *Gestió de finestres*, KWin's
+  scripts page, turns it off.
 - The wallpaper is a slideshow of the wallpaper folders, a new picture every 15 minutes: Plasma's
   (`/usr/share/wallpapers`) and the user's own (`~/.local/share/wallpapers`, subfolders included).
   Set once for every user on the desktops that had a single picture (an update script); a desktop

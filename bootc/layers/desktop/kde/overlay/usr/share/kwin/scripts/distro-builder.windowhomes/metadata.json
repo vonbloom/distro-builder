@@ -1,0 +1,16 @@
+{
+    "KPackageStructure": "KWin/Script",
+    "KPlugin": {
+        "Description": "Puts each window back on its monitor when the monitor comes back, recognised by its serial number, and at another dock on the monitor in the same place",
+        "Description[ca]": "Torna cada finestra al seu monitor quan el monitor torna, reconegut pel número de sèrie, i en un altre dock al monitor del mateix lloc",
+        "EnabledByDefault": true,
+        "Icon": "video-display",
+        "Id": "distro-builder.windowhomes",
+        "License": "MIT",
+        "Name": "Window homes",
+        "Name[ca]": "Finestres al seu monitor",
+        "Version": "1"
+    },
+    "X-Plasma-API": "declarativescript",
+    "X-Plasma-API-Minimum-Version": "6.0"
+}
