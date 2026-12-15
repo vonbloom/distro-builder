@@ -14,6 +14,26 @@
         "on-click-right": "toggle",
         "overview-label": "󰕮"
     },
+    "mango/layout": {
+        // An icon per layout, by the symbol mango reports (`mmsg get layouts` lists them), Nerd
+        // Font md-* glyphs; a symbol without one shows as it is. The first four are $mod+n's
+        // cycle (circle_layout).
+        "format-T": "󰕴",   // tile: view_quilt
+        "format-S": "󰕬",   // scroller: view_carousel
+        "format-DW": "󰡃",  // dwindle: view_dashboard_variant
+        "format-M": "󰖯",   // monocle: window_maximize
+        "format-G": "󰕰",   // grid: view_grid
+        "format-K": "󱟱",   // deck: card_multiple
+        "format-CT": "󰕫",  // center_tile: view_array
+        "format-RT": "󰛾",  // right_tile: page_layout_sidebar_right
+        "format-VT": "󰹫",  // vertical_tile: view_compact
+        "format-VS": "󰕯",  // vertical_scroller: view_day
+        "format-VG": "󰕳",  // vertical_grid: view_module
+        "format-VK": "󱟲",  // vertical_deck: card_multiple_outline
+        "format-F": "󰹪",   // fair: view_comfy
+        "format-VF": "󰕵",  // vertical_fair: view_stream
+        "format": "{}"
+    },
     "mango/keymode": {
         "format": "<span style=\"italic\">{}</span>",
         "format-default": ""

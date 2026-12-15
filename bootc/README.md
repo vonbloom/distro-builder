@@ -452,9 +452,10 @@ The shortcuts are sway's (`$mod+F1` lists them), except:
 - **Workspaces** are mango's tags: each monitor has its own ten, so `$mod+2` changes only the focused
   monitor. `$mod+Tab`, or four fingers up on the touchpad, shows them all.
 - **Layouts** replace sway's containers, one per tag: `$mod+e` main window and stack, `$mod+s` a
-  scrolling strip, `$mod+w` tabs, `$mod+n` the next one. `$mod+b` and `$mod+v` choose the split only
-  in the `dwindle` layout, the closest to sway's. There is no focus on a parent container
-  (`$mod+a`), and `$mod+space` goes to the previous window.
+  scrolling strip, `$mod+w` tabs, `$mod+n` the next one; the bar shows the current one as an icon
+  beside the tags. `$mod+b` and `$mod+v` choose the split only in the `dwindle` layout, the closest
+  to sway's. There is no focus on a parent container (`$mod+a`), and `$mod+space` goes to the
+  previous window.
 - **Monitors that come back**: undocked, every window goes to the laptop panel and keeps its tag
   number (the windows of both monitors' tag 1 end up together on the panel's). Docked again,
   `mango-window-homes` sends each window back to the monitor it was on, recognised by its serial
