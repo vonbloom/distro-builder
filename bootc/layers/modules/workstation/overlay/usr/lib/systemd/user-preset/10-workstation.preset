@@ -5,6 +5,9 @@ enable deploy-userland.service
 enable podman.socket
 enable podman-stop-all.service
 enable podman-cleanup.timer
+# The bootc update notifications, whatever the desktop
+enable bootc-update-notify.path
+enable bootc-update-notify.service
 # Socket activated only: enabling the service too races with the socket at login
 disable podman.service
 # SSH keys are gpg-agent's (dotfiles): openssh's agent is unused

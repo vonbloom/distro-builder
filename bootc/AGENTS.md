@@ -159,9 +159,10 @@
   the collection the image.
 - `bootc-update` (run by `bootc-update.timer`, base layer, enabled by `81-base.preset`):
   `bootc upgrade` (stage only) and `/run/bootc-update/staged` (recipe, version, package list URL)
-  for the waybar indicator. The version is the date tag, `org.opencontainers.image.version` (label
-  and manifest annotation: README, problems found). `bootc-fetch-apply-updates.timer` stays
-  disabled: it reboots by itself and only runs on ostree boots (`/run/ostree-booted`).
+  for the indicators and the notifications (workstation module). The version is the date tag,
+  `org.opencontainers.image.version` (label and manifest annotation: README, problems found).
+  `bootc-fetch-apply-updates.timer` stays disabled: it reboots by itself and only runs on ostree
+  boots (`/run/ostree-booted`).
 - `arkdep-update-status` (wlroots-session module) tells the two apart by `/arkdep/config`: arkdep
   when it exists, bootc otherwise.
 - Boot counting (since 2026-10-19; composefs bootc sets up none, `bootc-boot-failure-detection(7)`:
@@ -456,13 +457,25 @@ Workstation module:
   devcontainers, distrobox) kept their conmon scopes alive until the 90 s stop timeout.
   `podman-stop-all.service` (user) runs `podman stop --all` when the session ends, and
   `user.conf.d/50-stop-timeout.conf` caps any user unit or scope at 15 s.
-- Its user units are enabled by `10-workstation.preset` (until 2026-11-30 by the sway layer's,
-  which the KDE layer would have lacked), and `libnotify` is listed for `deploy-userland`. A
-  prefix drop-in (`podman-.service.d/system-users.conf`) gives every `podman-*.service` user unit
-  `ConditionUser=!@system`: the `--global` preset enables podman's own (`podman-restart`,
-  `podman-auto-update`, `podman-clean-transient`) for every user manager, and SDDM's greeter runs
-  one as `sddm`, where podman logged "no subuid ranges found for user" (first KDE test,
-  2026-11-30). `podman.service` (no dash in the name) is not matched.
+- **Update notifications** (`bootc-update-status`, `bootc-update-notify`; the KDE layer's until
+  2026-12-16, when sway and mango got them too): `bootc-update-status` is the waybar indicator's
+  (`arkdep-update-status`) logic as `key=value` lines (`state` staged, failed or none, `key`,
+  `summary`, `body`), read by the notifications and KDE's tray indicator. The package count of a
+  staged image needs the image's list from the build server: fetched once per image and cached in
+  `$XDG_RUNTIME_DIR` (the tray runs the script every 5 minutes). Offline, `changed_packages` still
+  prints 0 (awk on empty input): only a count from a list that downloaded is used or cached.
+  `bootc-update-notify` (user, `graphical-session.target`, ordered after the notification server,
+  `plasma-plasmashell.service` or `mako.service`, but not after the target: KDE layer, below)
+  shows the state once per key per session (`$XDG_RUNTIME_DIR/bootc-update-notified`), since
+  `bootc-update` rewrites its status every 4 hours. Its `.path` watches `/run/bootc-update/staged`.
+  `bootc/test` checks the indicator only when `arkdep-update-status` is in the image.
+- Its user units are enabled by `10-workstation.preset` (until 2026-11-30 by the sway layer's, which
+  the KDE layer would have lacked), and `libnotify` is listed for `deploy-userland` and the update
+  notifications. A prefix drop-in (`podman-.service.d/system-users.conf`) gives every
+  `podman-*.service` user unit `ConditionUser=!@system`: the `--global` preset enables podman's own
+  (`podman-restart`, `podman-auto-update`, `podman-clean-transient`) for every user manager, and
+  SDDM's greeter runs one as `sddm`, where podman logged "no subuid ranges found for user" (first
+  KDE test, 2026-11-30). `podman.service` (no dash in the name) is not matched.
 
 Flatpak module (`layers/modules/flatpak`, since 2026-11-30):
 
@@ -810,17 +823,6 @@ KDE layer (`layers/desktop/kde`, the `t480-kde` image, since 2026-11-30):
   Files of the checkout go over the published image's at the container's start (`cp -r` of the
   layer's overlay to `/`), so a change is tried before any build; what an image would hold in
   `/run` or on the ESP (`/run/bootc-update/staged`, a `+0-3` boot entry) is written by hand.
-- **Update state** (`bootc-update-status`): the sway indicator's (`arkdep-update-status`) logic
-  for KDE, as `key=value` lines (`state` staged, failed or none, `key`, `summary`, `body`), read by
-  the tray indicator and the notifications. The package count of a staged image needs the image's
-  list from the build server: fetched once per image and cached in `$XDG_RUNTIME_DIR` (the tray
-  runs the script every 5 minutes). Offline, `changed_packages` still prints 0 (awk on empty
-  input): only a count from a list that downloaded is used or cached.
-- **bootc-update-notify** (user, `graphical-session.target`, ordered after
-  `plasma-plasmashell.service`, the notification server): the state as a notification, once per
-  key per session (`$XDG_RUNTIME_DIR/bootc-update-notified`), since `bootc-update` rewrites its
-  status every 4 hours. Its `.path` watches `/run/bootc-update/staged`. `bootc/test` checks the
-  indicator only when `arkdep-update-status` is in the image.
 - **Tray indicator** (`distro-builder.updates`, a QML plasmoid in `usr/share/plasma/plasmoids`):
   the tray enables a plasmoid with `X-Plasma-NotificationAreaCategory` and `EnabledByDefault` for
   every user, existing ones too, once (`knownItems` in the tray's config, `PlasmoidRegistry` in

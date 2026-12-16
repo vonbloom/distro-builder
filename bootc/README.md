@@ -79,9 +79,10 @@ run; `t480` and `p14s`, with sway, are built by hand. Implementation notes and p
   `install` (default `t480-kde p14s-mango`); run it now, for any recipe, with
   `sudo systemctl start build-bootc@p14s` and follow it with `journalctl -fu build-bootc@p14s`.
 - On a bootc system `bootc-update.timer` (after boot and every 4 hours, skipped away from home)
-  downloads and stages the newest image of its tag; it starts on the next boot. The waybar
-  indicator (`arkdep-update-status`, same module as arkdep's) shows a staged image with its package
-  changes; a click (or `sudo bootc-update`) looks for a newer one now.
+  downloads and stages the newest image of its tag; it starts on the next boot. A notification says
+  so, once per image and session, on every desktop. The waybar indicator (`arkdep-update-status`,
+  same module as arkdep's) shows a staged image with its package changes; a click (or `sudo
+  bootc-update`) looks for a newer one now. KDE's tray: [below](#the-kde-image-t480-kde).
 - Firmware: `fwupd-refresh.timer` keeps fwupd's list of LVFS releases fresh; `fwupdmgr
   get-updates` shows what is pending and `sudo fwupdmgr update` (or Discover, on KDE) applies it.
   The updates that run at boot (BIOS, EC, Intel ME) go to the ESP, which only fwupd gets

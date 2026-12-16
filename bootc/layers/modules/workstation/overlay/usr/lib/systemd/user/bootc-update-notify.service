@@ -1,7 +1,7 @@
 [Unit]
 Description=Notify the bootc updates: a staged image, an image that did not boot
-# The notifications are plasmashell's
-After=plasma-plasmashell.service
+# The notifications are plasmashell's (KDE) or mako's (sway, mango)
+After=plasma-plasmashell.service mako.service
 PartOf=graphical-session.target
 
 [Service]

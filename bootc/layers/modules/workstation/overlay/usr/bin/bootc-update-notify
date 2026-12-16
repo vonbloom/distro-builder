@@ -1,8 +1,9 @@
 #!/usr/bin/bash
-# Desktop notification of the bootc updates (KDE layer, besides the tray indicator): the image
-# bootc-update staged, or else an image that did not boot (bootc-update-status). Each once per
-# session: run at login (bootc-update-notify.service) and whenever bootc-update writes its status
-# (bootc-update-notify.path: every 4 hours, mostly with the same image).
+# Desktop notification of the bootc updates (every desktop, besides KDE's tray indicator and
+# waybar's): the image bootc-update staged, or else an image that did not boot
+# (bootc-update-status). Each once per session: run at login (bootc-update-notify.service) and
+# whenever bootc-update writes its status (bootc-update-notify.path: every 4 hours, mostly with the
+# same image).
 
 set -uo pipefail
 

@@ -1,7 +1,7 @@
 #!/usr/bin/bash
-# The state of the bootc updates for the KDE layer: its tray indicator (the distro-builder.updates
-# plasmoid) and its notifications (bootc-update-notify). On sway the waybar indicator,
-# arkdep-update-status, shows the same. Prints key=value lines:
+# The state of the bootc updates for the notifications of every desktop (bootc-update-notify) and
+# KDE's tray indicator (the distro-builder.updates plasmoid). On sway and mango the waybar
+# indicator, arkdep-update-status, shows the same. Prints key=value lines:
 #   state=staged   the image bootc-update staged (/run/bootc-update/staged): a reboot starts it
 #   state=failed   else, an image that did not boot (its boot entry has no tries left:
 #                  bootc-boot-count); systemd-boot went back to the running one
