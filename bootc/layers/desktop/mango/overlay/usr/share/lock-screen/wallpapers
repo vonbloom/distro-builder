@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+# lock-screen's wallpapers (mango layer): the image wpaperd shows on each monitor, one
+# "<output>: <image>" line each
+exec wpaperctl all-wallpapers

@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+# lock-screen's wallpapers (sway layer): the image pickwall or wallpaper-menu put on every monitor,
+# which they keep in $XDG_RUNTIME_DIR/wallpaper (sway's IPC does not tell an output's background)
+file=${XDG_RUNTIME_DIR:?}/wallpaper
+[[ -f $file ]] && printf '*: %s\n' "$(<"$file")"

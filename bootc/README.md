@@ -223,7 +223,8 @@ arkdep images have the same; mango's: [below](#trying-mangowm-p14s-mango); the K
 - darkman turns the desktop light at sunrise and dark at sunset (location in
   `/etc/xdg/darkman/config.yaml`): the apps' colour scheme, the GTK theme, rofi, mako and the
   wallpaper folder. Waybar, foot and VS Code stay dark.
-- swayidle locks the screen after 10 minutes and, on battery only, suspends after 15. The lid
+- swayidle locks the screen after 10 minutes and, on battery only, suspends after 15. The lock
+  screen (`lock-screen`, also the power menu's) shows each monitor's wallpaper. The lid
   suspends only on battery: on the charger or the dock, closing it does nothing. logind never
   suspends an idle machine by itself.
 - `podman-cleanup.timer` (user, monthly; workstation module, so the KDE image too) removes images no

@@ -42,7 +42,7 @@ choice=$(menu "Sessió" \
 
 case $choice in
 "$THEME"*) darkman toggle ;;
-"$LOCK"*) swaylock -f -c 000000 ;;
+"$LOCK"*) lock-screen ;;
 "$LOGOUT"*) confirm "Surt de la sessió" && exit_session ;;
 "$SUSPEND"*) systemctl suspend ;;
 "$HIBERNATE"*) systemctl hibernate ;;

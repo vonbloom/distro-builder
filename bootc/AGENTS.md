@@ -509,6 +509,13 @@ layer that mango shares, `desktop/sway` and `desktop/mango` go after it):
   `[Install]` says `default.target`, disabled by the preset).
 - **Desktops**: `power-menu` tells mango by `MANGO_INSTANCE_SIGNATURE`; anything else that talks to
   the compositor (the wallpaper, the shortcuts menu, the bar's left side) is the desktop layer's.
+- **Lock screen**: `lock-screen` (`swayidle.service`, `power-menu`) runs swaylock with each
+  monitor's wallpaper, which the desktop layer's `/usr/share/lock-screen/wallpapers` prints
+  (`<output>: <image>` lines, `*` for every output; black without it). swaylock runs every image
+  path through `wordexp(3)`: quotes, `$`, globs and repeated spaces in a file name would be
+  expanded or dropped, so it gets links with the output's name in `$XDG_RUNTIME_DIR/lock-screen`.
+  Tested 2026-12-16 in a headless mango (its own `XDG_RUNTIME_DIR`, no session bus) with wpaperd and
+  a file named `it's 'a' $HOME  *.jpg`; the sway hook with stand-ins for `swaymsg` and `swaylock`.
 - **Secret Service** (since 2026-10-08; the sway layer's until 2026-12-15): `gnome-keyring` (11 MB
   with gcr and gcr-4; `oo7` has fewer dependencies but takes 25 MB and is 0.6), started by
   `gnome-keyring-daemon.socket` (user preset) and unlocked at the tty login by `pam_gnome_keyring`
@@ -573,7 +580,9 @@ Sway layer (`layers/desktop/sway`: sway itself, on top of the wlroots-session mo
   there (otherwise the raw command is shown).
 - **Wallpaper**: `pickwall` (`pickwall.timer`, every 5 minutes, and the darkman hook
   `/usr/share/darkman/wallpaper`) gives every monitor one image of the mode's folder through
-  `swaymsg output * bg`; `wallpaper-menu` (`$mod+Shift+w`) the chosen one.
+  `swaymsg output * bg`; `wallpaper-menu` (`$mod+Shift+w`) the chosen one. Both write it to
+  `$XDG_RUNTIME_DIR/wallpaper` for the lock screen's hook: sway's IPC (`get_outputs`) does not
+  tell an output's background.
 
 Mango layer (`layers/desktop/mango`, the `p14s-mango` image, since 2026-12-14, a trial):
 
@@ -598,7 +607,9 @@ Mango layer (`layers/desktop/mango`, the `p14s-mango` image, since 2026-12-14, a
   nothing when the folder is the same (a reload alone changes nothing visible, but the check keeps
   it quiet). An empty file (a write caught halfway) leaves wpaperd running with its images.
   `wallpaper-menu` uses `set-wallpaper` alone: the choice stays until the next switch. Random
-  sorting is drawn per monitor: two can show the same image.
+  sorting is drawn per monitor: two can show the same image. The lock screen's hook
+  (`/usr/share/lock-screen/wallpapers`) is `wpaperctl all-wallpapers`, whose lines are already
+  `<output>: <image>`.
 - **wpaperd's cost** (headless mango, two 2560x1440 outputs and a 1920x1080 one, 2026-12-15): per
   change 0.15 s of CPU and 0.18 s of GPU in wpaperd, next to nothing in mango; 46 MiB PSS and
   225 MiB of VRAM (its GL textures; to check on the P14s, where mango already holds ~680 of the

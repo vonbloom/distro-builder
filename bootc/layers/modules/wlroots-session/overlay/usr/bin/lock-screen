@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+# Usage: lock-screen [swaylock options]
+# Locks the session with swaylock (swayidle.service, power-menu), each monitor showing its
+# wallpaper. The desktop layer's /usr/share/lock-screen/wallpapers prints them, one
+# "<output>: <image>" line each ("*" for every output); a monitor without one stays black, as does
+# every monitor on a desktop without that script.
+
+set -uo pipefail
+
+# swaylock runs each image path through wordexp(3), which expands $ and globs, drops quotes and
+# squeezes spaces: it gets links with plain names instead (gdk-pixbuf tells the format by the
+# contents, not by the name)
+links=${XDG_RUNTIME_DIR:?}/lock-screen
+mkdir -p "$links"
+images=()
+hook=/usr/share/lock-screen/wallpapers
+if [[ -x $hook ]]; then
+	while IFS= read -r line; do
+		output=${line%%: *} image=${line#*: }
+		[[ $line == *': '* && -f $image ]] || continue
+		[[ $output == '*' ]] && output=
+		ln -sfn "$image" "$links/${output:-all}"
+		images+=(-i "$output:$links/${output:-all}")
+	done < <("$hook" 2>/dev/null)
+fi
+exec swaylock -f -c 000000 -s fill "${images[@]}" "$@"

@@ -14,9 +14,9 @@ Type=simple
 # off. logind's own IdleAction is off: it cannot see the compositor's activity
 # (etc/systemd/logind.conf)
 ExecStart=/usr/bin/swayidle -w \
-    timeout 600 'swaylock -f -c 000000' \
+    timeout 600 lock-screen \
     timeout 900 'systemd-ac-power || systemctl suspend' \
-    before-sleep 'swaylock -f -c 000000'
+    before-sleep lock-screen
 
 # Reinicia el servei automàticament si peta
 Restart=always

@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Random wallpaper (pickwall.service: every 5 minutes and when the light/dark mode changes).
 # Picks from ~/.local/share/wallpapers/dia by day and .../nit by night (darkman), or from the
-# whole folder when that subfolder does not exist.
+# whole folder when that subfolder does not exist. The image goes to $XDG_RUNTIME_DIR/wallpaper
+# too, for lock-screen.
 
 set -uo pipefail
 
@@ -14,4 +15,5 @@ esac
 [[ -n $sub && -d $dir/$sub ]] && dir=$dir/$sub
 
 img=$(find "$dir" -type f | shuf -n 1)
-[[ -n $img ]] && swaymsg "output * bg \"$img\" fill"
+[[ -n $img ]] && swaymsg "output * bg \"$img\" fill" &&
+	printf '%s\n' "$img" >"${XDG_RUNTIME_DIR:?}/wallpaper"
