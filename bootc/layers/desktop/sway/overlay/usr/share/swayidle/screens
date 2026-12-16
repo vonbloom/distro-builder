@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+# Usage: screens off|on
+# swayidle's screens (sway layer): every output's power. power does not enable an output: the
+# panel disabled with the lid closed stays off.
+
+case ${1:-} in
+off) swaymsg 'output * power off' >/dev/null ;;
+on) swaymsg 'output * power on' >/dev/null ;;
+*)
+	echo "Usage: ${0##*/} off|on" >&2
+	exit 2
+	;;
+esac

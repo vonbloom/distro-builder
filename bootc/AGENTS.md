@@ -516,6 +516,10 @@ layer that mango shares, `desktop/sway` and `desktop/mango` go after it):
   expanded or dropped, so it gets links with the output's name in `$XDG_RUNTIME_DIR/lock-screen`.
   Tested 2026-12-16 in a headless mango (its own `XDG_RUNTIME_DIR`, no session bus) with wpaperd and
   a file named `it's 'a' $HOME  *.jpg`; the sway hook with stand-ins for `swaymsg` and `swaylock`.
+- **Screens off**: `swayidle.service` turns them off a minute after a lock, through the desktop
+  layer's `/usr/share/swayidle/screens off|on`: `timeout 660` after its own lock, `timeout 60` only
+  while swaylock runs (a lock from the menu; `pgrep -xU %U`, the specifier checked in a user unit),
+  each with `resume ... on`. A resume whose timeout did nothing finds nothing to wake.
 - **Secret Service** (since 2026-10-08; the sway layer's until 2026-12-15): `gnome-keyring` (11 MB
   with gcr and gcr-4; `oo7` has fewer dependencies but takes 25 MB and is 0.6), started by
   `gnome-keyring-daemon.socket` (user preset) and unlocked at the tty login by `pam_gnome_keyring`
@@ -582,7 +586,8 @@ Sway layer (`layers/desktop/sway`: sway itself, on top of the wlroots-session mo
   `/usr/share/darkman/wallpaper`) gives every monitor one image of the mode's folder through
   `swaymsg output * bg`; `wallpaper-menu` (`$mod+Shift+w`) the chosen one. Both write it to
   `$XDG_RUNTIME_DIR/wallpaper` for the lock screen's hook: sway's IPC (`get_outputs`) does not
-  tell an output's background.
+  tell an output's background. Screens off: `output * power off|on` (`usr/share/swayidle/screens`;
+  `power` does not enable the panel disabled with the lid closed), not tested on sway.
 
 Mango layer (`layers/desktop/mango`, the `p14s-mango` image, since 2026-12-14, a trial):
 
@@ -610,6 +615,15 @@ Mango layer (`layers/desktop/mango`, the `p14s-mango` image, since 2026-12-14, a
   sorting is drawn per monitor: two can show the same image. The lock screen's hook
   (`/usr/share/lock-screen/wallpapers`) is `wpaperctl all-wallpapers`, whose lines are already
   `<output>: <image>`.
+- **Screens off** (`usr/share/swayidle/screens`): `sleep_monitor` powers a monitor off and keeps it
+  in the layout with its windows (`only_sleep`: `handle_output_layout_change` skips its
+  `monitor_close`, unlike `disable_monitor`), but takes one monitor per call (the first its spec
+  matches, 0.19.15). `off` sleeps every monitor of `mmsg get all-monitors` with a width (the
+  panel taken out with the lid closed has 0) and notes them in `$XDG_RUNTIME_DIR/screens-off`; `on`
+  wakes those only, or it would light the closed panel. `mmsg`'s `active` is the focused monitor,
+  not a powered one. Tested 2026-12-16 in a headless mango (three outputs, one disabled, a window on
+  each of the others, swaylock running): swayidle's timeout slept both (grim could not capture
+  them), the windows stayed, `on` woke them to the lock screen and left the disabled one off.
 - **wpaperd's cost** (headless mango, two 2560x1440 outputs and a 1920x1080 one, 2026-12-15): per
   change 0.15 s of CPU and 0.18 s of GPU in wpaperd, next to nothing in mango; 46 MiB PSS and
   225 MiB of VRAM (its GL textures; to check on the P14s, where mango already holds ~680 of the

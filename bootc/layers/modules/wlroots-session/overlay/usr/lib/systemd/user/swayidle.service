@@ -13,8 +13,13 @@ Type=simple
 # docked or charging laptop only suspends when told). Idle inhibitors (e.g. a playing video) hold it
 # off. logind's own IdleAction is off: it cannot see the compositor's activity
 # (etc/systemd/logind.conf)
+# timeout 60 and 660: the screens off a minute after a lock, the menu's (60, while swaylock runs)
+# or swayidle's (660), on again with any key or movement; the desktop layer's script does it
 ExecStart=/usr/bin/swayidle -w \
+    timeout 60 'pgrep -xU %U swaylock >/dev/null && /usr/share/swayidle/screens off' \
+        resume '/usr/share/swayidle/screens on' \
     timeout 600 lock-screen \
+    timeout 660 '/usr/share/swayidle/screens off' resume '/usr/share/swayidle/screens on' \
     timeout 900 'systemd-ac-power || systemctl suspend' \
     before-sleep lock-screen
 

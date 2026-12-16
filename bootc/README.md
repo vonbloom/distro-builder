@@ -225,8 +225,9 @@ arkdep images have the same; mango's: [below](#trying-mangowm-p14s-mango); the K
   wallpaper folder. Waybar, foot and VS Code stay dark.
 - swayidle locks the screen after 10 minutes and, on battery only, suspends after 15. The lock
   screen (`lock-screen`, also the power menu's) shows each monitor's wallpaper and swaylock's
-  ring in the middle, also before typing. The lid suspends only on battery: on the charger or the
-  dock, closing it does nothing. logind never suspends an idle machine by itself.
+  ring in the middle, also before typing. A minute after a lock (swayidle's or the menu's) the
+  screens turn off, and a key or a movement turns them on. The lid suspends only on battery: on the
+  charger or the dock, closing it does nothing. logind never suspends an idle machine by itself.
 - `podman-cleanup.timer` (user, monthly; workstation module, so the KDE image too) removes images no
   container used for 30 days, and the old VS Code server versions and extension downloads of the dev
   containers; never containers or volumes.

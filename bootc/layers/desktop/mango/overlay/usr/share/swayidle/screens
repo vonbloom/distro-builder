@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+# Usage: screens off|on
+# swayidle's screens (mango layer). off puts every monitor in the layout to sleep (sleep_monitor:
+# power off, its place and windows kept) and notes them in $XDG_RUNTIME_DIR/screens-off; on wakes
+# those only: the panel taken out with the lid closed (disable_monitor, width 0) stays off.
+
+set -uo pipefail
+
+state=${XDG_RUNTIME_DIR:?}/screens-off
+case ${1:-} in
+off)
+	# sleep_monitor takes one monitor (the first its spec matches): one call each
+	mmsg get all-monitors | python3 -c 'import json, sys
+for m in json.load(sys.stdin)["monitors"]:
+    if m["width"] > 0:
+        print(m["name"])' |
+		while IFS= read -r name; do
+			mmsg dispatch "sleep_monitor,$name" >/dev/null && printf '%s\n' "$name"
+		done >>"$state"
+	;;
+on)
+	[[ -f $state ]] || exit 0
+	sort -u "$state" | while IFS= read -r name; do
+		mmsg dispatch "wakeup_monitor,$name" >/dev/null
+	done
+	rm -f "$state"
+	;;
+*)
+	echo "Usage: ${0##*/} off|on" >&2
+	exit 2
+	;;
+esac
