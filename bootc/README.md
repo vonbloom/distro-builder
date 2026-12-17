@@ -462,6 +462,10 @@ The shortcuts are sway's (`$mod+F1` lists them), except:
   beside the tags. `$mod+b` and `$mod+v` choose the split only in the `dwindle` layout, the closest
   to sway's. There is no focus on a parent container (`$mod+a`), and `$mod+space` goes to the
   previous window.
+- **Focus** follows the pointer, also to the other monitor, without a click. Moving it with the
+  keyboard (`$mod+` arrows, the monitor keys) takes the pointer to the middle of the window;
+  `$mod+space` and the workspace keys leave the pointer where it is, and the next movement gives
+  the focus to the window under it.
 - **Monitors that come back**: undocked, every window goes to the laptop panel and keeps its tag
   number (the windows of both monitors' tag 1 end up together on the panel's). Docked again,
   `mango-window-homes` sends each window back to the monitor it was on, recognised by its serial
@@ -480,7 +484,8 @@ The shortcuts are sway's (`$mod+F1` lists them), except:
   (below) makes them opaque.
 
 Options to try go in `~/.config/mango/local.conf`, without building anything (the header of
-`/etc/mango/config.conf` says how): `animations=0`, `border_px=2`, `blur=1`...
+`/etc/mango/config.conf` says how): `animations=0`, `border_px=2` with `focus_color=0x88c0d0ff`,
+`blur=1`...
 
 ## Building and testing on a workstation
 

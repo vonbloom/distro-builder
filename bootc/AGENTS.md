@@ -612,6 +612,20 @@ Mango layer (`layers/desktop/mango`, the `p14s-mango` image, since 2026-12-14, a
   `power-menu` (which stops the target first), mango stops `graphical-session.target` without
   waiting: waybar, wpaperd and foot's server lose the display first and stay "failed" until the next
   login, which starts them as usual.
+- **Border colours** (transparent since 2026-12-17): `client_draw_border` (`src/animation/client.c`,
+  0.19.15) sizes the border rect to the whole window and cuts the surface's area out of it with a
+  clipped region of the same corners, `border_px=0` too. scenefx 0.5 anti-aliases both edges, so
+  each anti-aliased pixel of a rounded corner kept about a(1-a) of the border colour: `#444444`
+  (inactive) gave dark pixels on light windows (`#BBBCB9` between a `#FEE68B` wallpaper and a
+  `#E0E3E8` window), `#c66b25` (focused) an orange tint. Every state's colour is transparent; the
+  overview's cell frames (`workspace_overview_border_width`, 2) use `focus_color` and
+  `border_color` too, and are gone with them. A focus-only glow is not possible: the shadows have
+  one colour for every window (tried instead: `border_px=2` and a `focus_color`, not kept).
+- **Focus** (sway's until 2026-12-17): `pointer_focus` (`src/input/pointer.c`) focuses on motion
+  only (its `time` is 0 for the warps and the rearrangements) and never during a drag.
+  `warp_cursor` always moves the pointer to the centre, also when it is already inside, and only
+  in `focusdir`, `focusstack`, `focusmon` (the monitor's centre), `exchange`/move and `tagmon`;
+  `focuslast` and the tag changes do not.
 - **Wallpaper**: `wpaperd` (`wpaperd.service`), because mango never animates the background layer
   (`src/animation/layer.c` leaves out the background and bottom layers: a new swaybg over the old
   one shows at once). `wpaperd-config` writes its configuration to
