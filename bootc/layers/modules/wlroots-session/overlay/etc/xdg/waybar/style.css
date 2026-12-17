@@ -1,12 +1,15 @@
 * {
-    /* `otf-font-awesome` is required to be installed for icons */
-    font-family: "monospace";
-    font-size: 15px;
+    /* The session's font, GTK's. The icons are glyphs of JetBrainsMono Nerd Font, which Adwaita
+       Sans lacks. Medium (500): a touch heavier than the regular weight at this size */
+    font-family: "Adwaita Sans", "JetBrainsMono Nerd Font";
+    font-size: 14px;
+    font-weight: 500;
+    /* Every digit as wide as the others: a module keeps its width when its values change */
+    font-feature-settings: "tnum";
 }
 
 window#waybar {
     background-color: rgba(43, 48, 59, 0.7);
-    border-bottom: 3px solid rgba(100, 114, 125, 0.5);
     color: #ffffff;
     transition-property: background-color;
     transition-duration: .5s;

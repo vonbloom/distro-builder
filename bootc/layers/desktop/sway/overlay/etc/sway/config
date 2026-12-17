@@ -18,7 +18,7 @@ set $term foot
 # Your preferred application launcher
 set $menu rofi -show drun -show-icons
 
-font pango:monospace 10
+font pango:Adwaita Sans 10
 default_border pixel 0
 gaps inner 9
 

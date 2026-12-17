@@ -574,9 +574,23 @@ layer that mango shares, `desktop/sway` and `desktop/mango` go after it):
   them. The call starts fwupd (D-Bus activated, about 50 MB resident) when it is not running. The
   click runs in a scope of its own, as userland's, and refreshes the module (SIGRTMIN+10) once
   fwupdmgr ends. KDE has no such module: Discover's fwupd backend notifies in the tray.
-- **Waybar icons**: the font is JetBrainsMono Nerd Font, which lacks Font Awesome 5/6 codepoints
-  (e.g. `U+F590`, `U+F769`): use Nerd Font glyphs (`md-*`) and check new ones with
-  `fc-list ":charset=<hex>"`.
+- **Fonts** (since 2026-12-17; the bar was JetBrains Mono, rofi Adwaita Mono): Adwaita Sans,
+  GTK's default, named in waybar's `style.css`, the rofi template, sway's `font` and, for what asks
+  for `sans-serif` or `system-ui` (mako, swaylock), `etc/fonts/conf.d/52-wlroots-session.conf`.
+  Without that rule `system-ui` got the first font installed, Adwaita Mono; rofi too, as
+  upstream's template asks for Roboto, never installed. Not in `/etc/fonts/local.conf` (workstation
+  module, mounted in the boxes): the KDE image has Adwaita Sans too (gtk3 pulls `adwaita-fonts`),
+  and its `sans-serif` would change. The boxes' GTK apps (Thunar, Brave's interface) take it from
+  `font-name`, unset in the dconf database they share with the host (the schema's default, Adwaita
+  Sans 11); their `sans-serif` stays Liberation Sans (userland image). In waybar: `tnum`, as
+  Adwaita Sans's digits are proportional (a module changed width with its values), and GTK 3's CSS
+  takes `font-weight` only in hundreds: `450` is "unknown value for property", and a reload with
+  such an error ends waybar (exit 1).
+- **Waybar icons**: glyphs of JetBrainsMono Nerd Font, the fallback after Adwaita Sans. It lacks
+  Font Awesome 5/6 codepoints (e.g. `U+F590`, `U+F769`): use Nerd Font glyphs (`md-*`). Adwaita
+  Sans has glyphs of its own in the private use area (`U+E000`-`U+E2DC`, `U+EE01`-`U+EEE1`,
+  `U+F6C3`), which would replace a Nerd icon there: check new ones with `fc-list ":charset=<hex>"`
+  (JetBrainsMono listed, Adwaita Sans not).
 - **Waybar config**: module settings and the layout live in `/etc/xdg/waybar/bar.jsonc`, the
   compositor's modules (workspaces, mode, window: `sway/*`, `mango/*`) in the desktop layer's
   `compositor.jsonc`; `config.jsonc` only lists the bars per output and includes both (the first

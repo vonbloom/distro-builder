@@ -18,6 +18,9 @@ rofi
 wlsunset
 wl-clipboard
 mako
+# The session's font, GTK's default (gtk3 pulls it in; listed because the bar, rofi, sway and
+# fontconfig name it). The terminal and the bar's icons are JetBrains Mono's
+adwaita-fonts
 ttf-jetbrains-mono-nerd
 xdg-desktop-portal-gtk
 xdg-desktop-portal-wlr

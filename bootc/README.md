@@ -224,6 +224,9 @@ arkdep images have the same; mango's: [below](#trying-mangowm-p14s-mango); the K
 - darkman turns the desktop light at sunrise and dark at sunset (location in
   `/etc/xdg/darkman/config.yaml`): the apps' colour scheme, the GTK theme, rofi, mako and the
   wallpaper folder. Waybar, foot and VS Code stay dark.
+- The desktop's font is Adwaita Sans, GTK's: in the bar (medium weight, every digit as wide as the
+  others), rofi, the notifications, the lock screen and the apps of the userland box. The terminal
+  keeps JetBrains Mono, and web pages their own fonts.
 - swayidle locks the screen after 10 minutes and, on battery only, suspends after 15. The lock
   screen (`lock-screen`, also the power menu's) shows each monitor's wallpaper and swaylock's
   ring in the middle, also before typing. A minute after a lock (swayidle's or the menu's) the
