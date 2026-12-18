@@ -151,10 +151,12 @@
     },
     "pulseaudio": {
         // "scroll-step": 1, // %, can be a float
-        "format": "{volume}% {icon}  {format_source}",
-        "format-bluetooth": "{volume}% {icon} {format_source}",
-        "format-bluetooth-muted": "󰝟 {icon} {format_source}",
-        "format-muted": "󰝟 {format_source}",
+        // Between the output and the input an em and an en space: the speaker icon covered the
+        // two plain spaces that were there
+        "format": "{volume}% {icon}\u2003\u2002{format_source}",
+        "format-bluetooth": "{volume}% {icon}\u2003\u2002{format_source}",
+        "format-bluetooth-muted": "󰝟 {icon}\u2003\u2002{format_source}",
+        "format-muted": "󰝟\u2003\u2002{format_source}",
         "format-source": "{volume}% ",
         "format-source-muted": "",
         "format-icons": {

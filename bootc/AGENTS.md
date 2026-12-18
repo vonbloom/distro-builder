@@ -590,7 +590,9 @@ layer that mango shares, `desktop/sway` and `desktop/mango` go after it):
   Font Awesome 5/6 codepoints (e.g. `U+F590`, `U+F769`): use Nerd Font glyphs (`md-*`). Adwaita
   Sans has glyphs of its own in the private use area (`U+E000`-`U+E2DC`, `U+EE01`-`U+EEE1`,
   `U+F6C3`), which would replace a Nerd icon there: check new ones with `fc-list ":charset=<hex>"`
-  (JetBrainsMono listed, Adwaita Sans not).
+  (JetBrainsMono listed, Adwaita Sans not). Some icons draw past their width over what follows (the
+  speaker covered two spaces of Adwaita Sans): to set two parts of a module apart, use wider spaces
+  (`U+2003`, `U+2002`).
 - **Waybar config**: module settings and the layout live in `/etc/xdg/waybar/bar.jsonc`, the
   compositor's modules (workspaces, mode, window: `sway/*`, `mango/*`) and settings (mango's
   `layer`) in the desktop layer's `compositor.jsonc`; `config.jsonc` only lists the bars per
