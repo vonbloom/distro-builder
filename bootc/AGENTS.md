@@ -364,6 +364,11 @@ Base layer (`layers/base`):
   escapes the profile, which tells it from other causes); compile a changed profile from a copy of
   `/etc/apparmor.d` with `apparmor_parser -Q -K -b <copy> <copy>/curl`, and try it before an image
   with `sudo apparmor_parser -r -b <copy> <copy>/curl` (until the next boot).
+- **Editor** (since 2026-12-18; vim before, which the `vi` package, ex-vi-compat, pulled in):
+  neovim, and `/usr/bin/vi` is a link to `nvim` in the overlay. What finds no `EDITOR` falls back
+  to vi: `visudo`, `systemctl edit` under sudo (which resets the environment; systemd tries
+  `editor`, `nano`, `vim`, `vi`), git, crontab. No package of an image may provide `vi`
+  (ex-vi-compat would collide with the link). vim's `xxd` went with it (nothing here used it).
 
 Laptop module and hosts:
 
@@ -469,6 +474,12 @@ Workstation module:
   shows the state once per key per session (`$XDG_RUNTIME_DIR/bootc-update-notified`), since
   `bootc-update` rewrites its status every 4 hours. Its `.path` watches `/run/bootc-update/staged`.
   `bootc/test` checks the indicator only when `arkdep-update-status` is in the image.
+- **Syncthing** (since 2026-12-18; until then a dotfiles unit ran the userland box's through
+  `distrobox-enter`): the package's user unit, enabled by each user (dotfiles `./install
+  syncthing`), not by `10-workstation.preset`: it would start for every user, with new keys and no
+  folders. The state stays in `~/.local/state/syncthing` and the package is the same Arch one as
+  the box's, so nothing to migrate, but never two instances on it: the box's unit was stopped
+  before the host's started. Off the box, replacing the box no longer stops the sync.
 - Its user units are enabled by `10-workstation.preset` (until 2026-11-30 by the sway layer's, which
   the KDE layer would have lacked), and `libnotify` is listed for `deploy-userland` and the update
   notifications. A prefix drop-in (`podman-.service.d/system-users.conf`) gives every

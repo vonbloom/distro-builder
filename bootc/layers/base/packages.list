@@ -22,17 +22,21 @@ efibootmgr
 exfatprogs
 # On the host: from a box it reads the box's mounts and misses the shell and Sway's version
 fastfetch
+# A system monitor that does not need the userland box
+btop
 fwupd
 fzf
 git
 man-db
+# The editor. /usr/bin/vi (overlay) is a link to it: visudo, systemctl edit under sudo and git fall
+# back to vi (bootc/AGENTS.md, base layer)
+neovim
 nvme-cli
 pv
 smartmontools
 tmux
 tree
 udisks2
-vi
 wget
 zsh
 zsh-completions

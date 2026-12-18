@@ -8,8 +8,9 @@ run; `t480` and `p14s`, with sway, are built by hand. Implementation notes and p
 `AGENTS.md` in this directory.
 
 - `layers/`: what goes into the images, one directory per layer (`docs/layers.md`): `base` (boot,
-  administration, the registry and bootc updates), `modules/laptop` (power, Wi-Fi, Bluetooth),
-  `modules/workstation` (the userland box, podman, backups), `modules/flatpak` and
+  administration, neovim and btop among its tools, the registry and bootc updates),
+  `modules/laptop` (power, Wi-Fi, Bluetooth), `modules/workstation` (the userland box, podman,
+  backups, Syncthing), `modules/flatpak` and
   `modules/wlroots-session` (what the sway and mango sessions share: waybar, the menus, mako, the
   lock, the light/dark switch, the portals), `desktop/sway`, `desktop/mango` and `desktop/kde`, and
   `host/<host>` (hardware, hostname). Each has a `packages.list` and an `overlay/` (files copied to

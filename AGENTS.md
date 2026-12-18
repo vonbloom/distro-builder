@@ -37,7 +37,8 @@ subjects).
   (composefs), local changes in `/etc` are merged into each update's and `/var` is shared by all the
   deployments (`bootc/README.md`). Packages are not installed on the host at runtime: change a layer
   and rebuild. The arkdep recipes (`image/`) are still here, to be removed (`docs/todo.md`).
-- **Userland**: everything interactive (VS Code, Brave, neovim, compilers) lives in the `userland`
+- **Userland**: everything interactive (VS Code, Brave, compilers; neovim and btop are also the
+  host images') lives in the `userland`
   distrobox (Arch), created from the userland image built here (`userland/`, with the box
   manifest inside) by `userland-update` (host image, generic overlay), which `deploy-userland`
   (user unit `deploy-userland.service`) runs at the first login when the box is missing (on bootc,

@@ -6,3 +6,6 @@ stow
 libnotify
 # Backups of the homes and the machine's state (restic-backup)
 restic
+# Syncthing: the package's user unit, which each user enables (dotfiles ./install syncthing); not in
+# the preset, or it would start for every user
+syncthing
