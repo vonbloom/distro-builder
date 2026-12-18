@@ -592,12 +592,12 @@ layer that mango shares, `desktop/sway` and `desktop/mango` go after it):
   `U+F6C3`), which would replace a Nerd icon there: check new ones with `fc-list ":charset=<hex>"`
   (JetBrainsMono listed, Adwaita Sans not).
 - **Waybar config**: module settings and the layout live in `/etc/xdg/waybar/bar.jsonc`, the
-  compositor's modules (workspaces, mode, window: `sway/*`, `mango/*`) in the desktop layer's
-  `compositor.jsonc`; `config.jsonc` only lists the bars per output and includes both (the first
-  file that sets a key wins; waybar merges objects key by key). The external monitors' bar
-  overrides `modules-right` without `backlight` (keys in the including bar win), so add or remove
-  right-side modules in both lists. Test a change with `waybar -c <copy>/config.jsonc` (rewrite the
-  absolute include path to the copy).
+  compositor's modules (workspaces, mode, window: `sway/*`, `mango/*`) and settings (mango's
+  `layer`) in the desktop layer's `compositor.jsonc`; `config.jsonc` only lists the bars per
+  output and includes both (the first file that sets a key wins; waybar merges objects key by
+  key). The external monitors' bar overrides `modules-right` without `backlight` (keys in the
+  including bar win), so add or remove right-side modules in both lists. Test a change with
+  `waybar -c <copy>/config.jsonc` (rewrite the absolute include path to the copy).
 
 Sway layer (`layers/desktop/sway`: sway itself, on top of the wlroots-session module):
 
@@ -640,6 +640,14 @@ Mango layer (`layers/desktop/mango`, the `p14s-mango` image, since 2026-12-14, a
   `warp_cursor` always moves the pointer to the centre, also when it is already inside, and only
   in `focusdir`, `focusstack`, `focusmon` (the monitor's centre), `exchange`/move and `tagmon`;
   `focuslast` and the tag changes do not.
+- **Bar on the top layer** (since 2026-12-18; waybar's default, `bottom`, before): mango puts the
+  popups of a surface below the top layer in `LyrTop`, above the windows (`src/manage/layer.c`),
+  but closing the workspace overview (`wsov_restore_direct_layers`,
+  `src/workspace_overview/layer.c`, 0.19.15 and still 0.19.17) moves them to the surface's own
+  layer, for the bar `LyrBottom`, under the windows: the tooltips of that monitor's bar stayed
+  under its windows (seen through foot's alpha) until waybar was reloaded. A top-layer surface's
+  popups go back to `LyrTop`. The cost: a floating window goes under the bar (fullscreen ones still
+  cover it, `float_full_to_top=0`).
 - **Wallpaper**: `wpaperd` (`wpaperd.service`), because mango never animates the background layer
   (`src/animation/layer.c` leaves out the background and bottom layers: a new swaybg over the old
   one shows at once). `wpaperd-config` writes its configuration to

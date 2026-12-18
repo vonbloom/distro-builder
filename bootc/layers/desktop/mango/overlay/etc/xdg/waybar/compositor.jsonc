@@ -1,6 +1,10 @@
 // -*- mode: jsonc -*-
-// mango's modules of the bars, on the left (config.jsonc includes this file before bar.jsonc)
+// mango's settings of the bars: their layer and the modules on the left (config.jsonc includes
+// this file before bar.jsonc)
 {
+    // The top layer, not waybar's default (bottom): closing mango's workspace overview leaves the
+    // popups of a bottom-layer surface, the bar's tooltips, under the windows (bootc/AGENTS.md)
+    "layer": "top",
     "modules-left": [
         "mango/workspaces",
         "mango/layout",

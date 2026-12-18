@@ -459,7 +459,8 @@ systemctl reboot
 The shortcuts are sway's (`$mod+F1` lists them), except:
 
 - **Workspaces** are mango's tags: each monitor has its own ten, so `$mod+2` changes only the focused
-  monitor. `$mod+Tab`, or four fingers up on the touchpad, shows them all.
+  monitor. `$mod+Tab`, or four fingers up on the touchpad, shows them all, with the bar still above
+  them.
 - **Layouts** replace sway's containers, one per tag: `$mod+e` main window and stack, `$mod+s` a
   scrolling strip, `$mod+w` tabs, `$mod+n` the next one; the bar shows the current one as an icon
   beside the tags. `$mod+b` and `$mod+v` choose the split only in the `dwindle` layout, the closest
