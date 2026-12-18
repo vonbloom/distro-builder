@@ -3,11 +3,12 @@
 
 # What distrobox-init installs on a box's first start (distrobox 1.8.2.5, setup_pacman; mlocate is
 # gone from Arch). The image has them, so a new box skips that setup (/.containersetupdone).
-# zsh: the user's shell. Not its glibc-locales: the Containerfile generates the hosts' locales
+# zsh: the user's shell. Not its glibc-locales: the Containerfile generates the hosts' locales.
+# Not unzip and zip either: bsdtar (libarchive, pacman's dependency) opens and makes zips
 zsh bash-completion bc curl diffutils findutils glibc gnupg iputils inetutils
 keyutils less lsof man-db man-pages mtr ncurses nss-mdns openssh pigz pinentry procps-ng rsync
-shadow sudo tcpdump time traceroute tree tzdata unzip util-linux util-linux-libs vte-common wget
-words xorg-xauth zip mesa vulkan-intel vulkan-radeon
+shadow sudo tcpdump time traceroute tree tzdata util-linux util-linux-libs vte-common wget
+words xorg-xauth mesa vulkan-intel vulkan-radeon
 
 # Fonts (cached at build time) and the keyring of [cachyos]. JetBrains Mono is the host's: distrobox
 # mounts its fonts and /etc/fonts/local.conf in the boxes.
@@ -42,9 +43,9 @@ gimp imagemagick
 imv
 # mpv: video and audio player, default for both in the boxes (mimeapps.list); exported
 mpv
-# Syncthing, and squeezelite from [aur] (a Lyrion player; ffmpeg linked in, which mpv needs
-# anyway): run by host user units that enter this box (dotfiles)
-syncthing squeezelite
+# squeezelite from [aur] (a Lyrion player; ffmpeg linked in, which mpv needs anyway): run by a host
+# user unit that enters this box (dotfiles). Syncthing is the host images' since 2026-12-18
+squeezelite
 
 # Terminal tools
 neovim btop fzf zsh-completions
