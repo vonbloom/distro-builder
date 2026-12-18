@@ -475,11 +475,12 @@ Workstation module:
   `bootc-update` rewrites its status every 4 hours. Its `.path` watches `/run/bootc-update/staged`.
   `bootc/test` checks the indicator only when `arkdep-update-status` is in the image.
 - **Syncthing** (since 2026-12-18; until then a dotfiles unit ran the userland box's through
-  `distrobox-enter`): the package's user unit, enabled by each user (dotfiles `./install
-  syncthing`), not by `10-workstation.preset`: it would start for every user, with new keys and no
-  folders. The state stays in `~/.local/state/syncthing` and the package is the same Arch one as
-  the box's, so nothing to migrate, but never two instances on it: the box's unit was stopped
-  before the host's started. Off the box, replacing the box no longer stops the sync.
+  `distrobox-enter`): the package's user unit, which each user enables (dotfiles `./install
+  syncthing`). `10-workstation.preset` disables it: a packaged unit with no line there is enabled
+  for every user (so was this one in its first image), with new keys and no folders. The state
+  stays in `~/.local/state/syncthing` and the package is the same Arch one as the box's, so nothing
+  to migrate, but never two instances on it: the box's unit was stopped before the host's started.
+  Off the box, replacing the box no longer stops the sync.
 - Its user units are enabled by `10-workstation.preset` (until 2026-11-30 by the sway layer's, which
   the KDE layer would have lacked), and `libnotify` is listed for `deploy-userland` and the update
   notifications. A prefix drop-in (`podman-.service.d/system-users.conf`) gives every

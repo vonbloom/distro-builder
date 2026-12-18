@@ -12,3 +12,5 @@ enable bootc-update-notify.service
 disable podman.service
 # SSH keys are gpg-agent's (dotfiles): openssh's agent is unused
 disable ssh-agent.socket
+# Each user enables it (dotfiles, ./install syncthing): with no line here it starts for everyone
+disable syncthing.service
