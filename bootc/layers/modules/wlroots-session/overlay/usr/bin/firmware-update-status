@@ -60,7 +60,7 @@ def main():
     hint = "Click to install them (sudo fwupdmgr update)."
     if lid:
         hint += "\nOpen the lid first: fwupd holds back BIOS, EC and ME updates while it is closed."
-    module(f"{ICON} {len(lines)}", "available",
+    module(f"{ICON}\u2002{len(lines)}", "available",
            "Firmware updates:\n" + "\n".join(lines) + "\n" + hint)
 
 

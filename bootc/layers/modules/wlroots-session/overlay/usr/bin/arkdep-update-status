@@ -55,7 +55,7 @@ if ((bootc)); then
 		json "" "" ""
 	elif [[ -n $pkgs ]]; then
 		changes=$(changed_packages "$pkgs")
-		json "󰜉 $changes" reboot "$recipe $version is staged ($changes packages new or updated): reboot to start it.\nClick to look for a newer image."
+		json "󰜉\u2002$changes" reboot "$recipe $version is staged ($changes packages new or updated): reboot to start it.\nClick to look for a newer image."
 	else
 		json "󰜉" reboot "A new $recipe image is staged: reboot to start it.\nClick to look for a newer image."
 	fi
@@ -74,5 +74,5 @@ elif [[ -d /arkdep/deployments/$latest ]]; then
 	json "󰜉" reboot "$latest is deployed: reboot to start it."
 else
 	changes=$(changed_packages "$repo_url/$repo_default_image/$latest.pkgs")
-	json "󰏔 $changes" available "New image $latest (running $running), $changes packages new or updated.\nClick to deploy it."
+	json "󰏔\u2002$changes" available "New image $latest (running $running), $changes packages new or updated.\nClick to deploy it."
 fi

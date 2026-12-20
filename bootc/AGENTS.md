@@ -626,7 +626,8 @@ layer that mango shares, `desktop/sway` and `desktop/mango` go after it):
   `U+F6C3`), which would replace a Nerd icon there: check new ones with `fc-list ":charset=<hex>"`
   (JetBrainsMono listed, Adwaita Sans not). Some icons draw past their width over what follows (the
   speaker covered two spaces of Adwaita Sans): to set two parts of a module apart, use wider spaces
-  (`U+2003`, `U+2002`).
+  (`U+2003`, `U+2002`). Every module puts the icon before its value since 2026-12-20 (a label;
+  waybar's example config has it after), so that space matters in each, the `*-status` scripts' too.
 - **Waybar config**: module settings and the layout live in `/etc/xdg/waybar/bar.jsonc`, the
   compositor's modules (workspaces, mode, window: `sway/*`, `mango/*`) and settings (mango's
   `layer`) in the desktop layer's `compositor.jsonc`; `config.jsonc` only lists the bars per

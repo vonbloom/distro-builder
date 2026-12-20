@@ -32,7 +32,9 @@
         "tray",
         "custom/power"
     ],
-    // Modules configuration
+    // Modules configuration. The icon goes before its value, as a label. The icons draw past their
+    // width, some up to twice: the wider the icon, the wider the space after it (en space \u2002, em
+    // space \u2003), for 5 to 9 px between the two
     "keyboard-state": {
         "numlock": true,
         "capslock": true,
@@ -89,11 +91,11 @@
         "format-alt": "{:%Y-%m-%d}"
     },
     "cpu": {
-        "format": "{usage}% ",
+        "format": "\u2002 {usage}%",
         "tooltip": false
     },
     "memory": {
-        "format": "{}% "
+        "format": "\u2002 {}%"
     },
     "temperature": {
         // "thermal-zone": 2,
@@ -103,12 +105,12 @@
         // at 95 °C until 2026-11-10) showed normal work. The firmware throttles, and shuts down at
         // Tjmax (100-105 °C)
         "warning-threshold": 98,
-        "format": "{temperatureC}°C {icon}",
+        "format": "{icon} {temperatureC}°C",
         "format-icons": ["󱃃", "󰔏", "󱃂"]
     },
     "backlight": {
         // "device": "acpi_video1",
-        "format": "{percent}% {icon}",
+        "format": "{icon}\u2002{percent}%",
         "format-icons": ["", "", "", "", "", "", "", "", ""]
     },
     "battery": {
@@ -117,11 +119,11 @@
             "warning": 30,
             "critical": 15
         },
-        "format": "{capacity}% {icon}",
-        "format-full": "{capacity}% {icon}",
-        "format-charging": "{capacity}% 󰂄",
-        "format-plugged": "{capacity}% ",
-        "format-alt": "{time} {icon}",
+        "format": "{icon}\u2002 {capacity}%",
+        "format-full": "{icon}\u2002 {capacity}%",
+        "format-charging": "󰂄 {capacity}%",
+        "format-plugged": "\u2002{capacity}%",
+        "format-alt": "{icon}\u2002 {time}",
         // "format-good": "", // An empty format will hide the module
         // "format-full": "",
         "format-icons": ["", "", "", "", ""]
@@ -142,22 +144,21 @@
     },
     "network": {
         // "interface": "wlp2*", // (Optional) To force the use of this interface
-        "format-wifi": "{essid} ({signalStrength}%) ",
+        "format-wifi": "\u2003{essid} ({signalStrength}%)",
         "format-ethernet": "󰈀",
         "tooltip-format": "{ifname} {ipaddr} via {gwaddr}",
-        "format-linked": "{ifname} (No IP) 󰌙",
-        "format-disconnected": "Disconnected ⚠",
+        "format-linked": "󰌙\u2002 {ifname} (No IP)",
+        "format-disconnected": "⚠\u2002Disconnected",
         "format-alt": "{ifname}: {ipaddr}/{cidr}"
     },
     "pulseaudio": {
         // "scroll-step": 1, // %, can be a float
-        // Between the output and the input an em and an en space: the speaker icon covered the
-        // two plain spaces that were there. An em space before the Bluetooth icon too: they overlapped
-        "format": "{volume}% {icon}\u2003\u2002{format_source}",
-        "format-bluetooth": "{volume}% {icon}\u2003\u2003\u2002{format_source}",
+        // Between the output and the input an em and an en space, as wide as between two modules
+        "format": "{icon}\u2003{volume}%\u2003\u2002{format_source}",
+        "format-bluetooth": "{icon}\u2003\u2002{volume}%\u2003\u2002{format_source}",
         "format-bluetooth-muted": "\u2003{icon}\u2003\u2003\u2002{format_source}",
         "format-muted": "\u2003\u2002{format_source}",
-        "format-source": "{volume}% ",
+        "format-source": "\u2002{volume}%",
         "format-source-muted": "",
         "format-icons": {
             "headphone": "",

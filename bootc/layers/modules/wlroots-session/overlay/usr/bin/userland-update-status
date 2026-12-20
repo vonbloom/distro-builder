@@ -57,4 +57,4 @@ fi
 
 tooltip="New userland image ${latest_version:-?} (userland runs ${current_version:-another one})"
 [[ -n $changes ]] && tooltip+=", $changes packages new or updated"
-json "󰆧${changes:+ $changes}" available "$tooltip.\nClick to update it (the apps opened from userland close)."
+json "󰆧${changes:+\u2002$changes}" available "$tooltip.\nClick to update it (the apps opened from userland close)."

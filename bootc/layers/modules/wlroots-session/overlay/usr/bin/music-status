@@ -81,7 +81,7 @@ def module_state(server, player):
                f"{clock(status.get('time'))} / {clock(status.get('duration'))}",
                f"{status.get('player_name', '')} (Lyrion). Click: play/pause; right click: next track"]
     return {
-        "text": html.escape(f"{PLAYING if mode == 'play' else PAUSED} {text}"),
+        "text": html.escape(f"{PLAYING if mode == 'play' else PAUSED}\u2002{text}"),
         "class": "playing" if mode == "play" else "paused",
         "tooltip": html.escape("\n".join(line for line in tooltip if line)),
     }
