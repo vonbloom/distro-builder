@@ -4,6 +4,7 @@
 base
 modules/laptop
 modules/workstation
+modules/dev
 modules/wlroots-session
 desktop/mango
 host/p14s

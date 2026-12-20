@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=imv (host)
+Exec=/usr/local/bin/host-open imv-dir %U
+Icon=multimedia-photo-viewer
+NoDisplay=true

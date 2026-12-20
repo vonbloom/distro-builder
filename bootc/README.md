@@ -10,11 +10,13 @@ run; `t480` and `p14s`, with sway, are built by hand. Implementation notes and p
 - `layers/`: what goes into the images, one directory per layer (`docs/layers.md`): `base` (boot,
   administration, neovim and btop among its tools, the registry and bootc updates),
   `modules/laptop` (power, Wi-Fi, Bluetooth), `modules/workstation` (the userland box, podman,
-  backups, Syncthing), `modules/flatpak` and
+  backups, Syncthing), `modules/dev` (the P14s's command line tools: the language servers of nvim,
+  ripgrep, pandoc), `modules/flatpak` and
   `modules/wlroots-session` (what the sway and mango sessions share: waybar, the menus, mako, the
-  lock, the light/dark switch, the portals), `desktop/sway`, `desktop/mango` and `desktop/kde`, and
-  `host/<host>` (hardware, hostname). Each has a `packages.list` and an `overlay/` (files copied to
-  `/`); a host's `layers.list` names the layers of its image in order.
+  lock, the light/dark switch, the portals, imv and mpv), `desktop/sway`, `desktop/mango` and
+  `desktop/kde`, and `host/<host>` (hardware, hostname). Each has what it needs of
+  `packages.list`, `aur.list` (packages of the [`[aur]` repository](../aur/README.md)) and `overlay/`
+  (files copied to `/`); a host's `layers.list` names the layers of its image in order.
   A variant of a machine is a host of its own that names the machine's directory among its layers
   (`t480-kde`: `host/t480` with `desktop/kde` instead of `modules/wlroots-session` and
   `desktop/sway`). Taken from the arkdep recipes on 2026-10-18 (`image/arkdep-build.d`, which no

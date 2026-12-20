@@ -1,0 +1,16 @@
+# The command line tools of the workstation (until 2026-12-19 in the userland box): in per-package
+# layers a tool is downloaded again only when it changes, and here it needs no box. What changes
+# every week and should not wait for a reboot (VS Code, Brave) stays in the box. The AUR ones are in
+# aur.list
+
+# The language servers of nvim on the host (dotfiles): Lua and Bash, the projects bring theirs in
+# their dev containers. bash-language-server runs shellcheck (aur.list) and shfmt
+lua-language-server
+bash-language-server
+shfmt
+# nvim's pickers search with them
+ripgrep
+fd
+# note export (dotfiles scripts/.local/bin/note): Markdown to PDF, with pandoc (aur.list); typst
+# finds any installed font, where groff's ms only has its own (no ☐ ☒ for task lists, no PNG images)
+typst

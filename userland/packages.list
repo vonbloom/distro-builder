@@ -39,20 +39,9 @@ freerdp
 # without it QEMU 11.1.2 segfaulted
 qemu-base edk2-ovmf qemu-hw-display-virtio-vga qemu-hw-display-virtio-gpu
 gimp imagemagick
-# imv: image viewer, default for images in the boxes (mimeapps.list); also exported to the host
-imv
-# mpv: video and audio player, default for both in the boxes (mimeapps.list); exported
-mpv
-# squeezelite from [aur] (a Lyrion player; ffmpeg linked in, which mpv needs anyway): run by a host
-# user unit that enters this box (dotfiles). Syncthing is the host images' since 2026-12-18
+# squeezelite from [aur] (a Lyrion player; ffmpeg linked in): run by a host user unit that enters this
+# box (dotfiles). Syncthing is the host images' since 2026-12-18
 squeezelite
 
 # Terminal tools
 neovim btop fzf zsh-completions
-# note export (dotfiles scripts/.local/bin/note): Markdown to PDF; typst finds any installed font,
-# where groff's ms only has its own (no ☐ ☒ for task lists, no PNG images). pandoc-bin from [aur]:
-# upstream's binary, where Arch's pandoc-cli brings 238 packages, most of them Haskell libraries
-pandoc-bin typst
-# ansible-core, not ansible (500 MiB of collections): a project installs what its requirements.yml
-# lists
-ansible-core ansible-lint

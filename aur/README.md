@@ -1,6 +1,7 @@
 # AUR repository (`aur/`)
 
-Prebuilt AUR packages for the `userland` distrobox, published as the pacman repository `[aur]`.
+Prebuilt AUR packages for the `userland` distrobox and the host images (a layer's `aur.list`),
+published as the pacman repository `[aur]`.
 
 - List the packages in `aur/packages.list`, one per line. AUR dependencies are built
   automatically; packages removed from the list (and no longer needed as dependencies) are removed

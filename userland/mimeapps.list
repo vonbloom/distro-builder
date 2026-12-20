@@ -1,6 +1,7 @@
 # Default applications in the boxes (/etc/xdg/mimeapps.list in the image): xdg-open and Thunar.
-# Without it images opened in Brave, first in mimeinfo.cache. imv-dir opens the file with the rest
-# of its folder (next/previous image); the types are the MimeType list of imv's desktop files
+# Without it images opened in Brave, first in mimeinfo.cache. imv and mpv are the host's: their
+# desktop files here (applications/) open the files there (host-open). The types are the MimeType
+# lists of the real ones, as in the host's own list (bootc/layers/modules/wlroots-session)
 [Default Applications]
 # Brave: PDFs and web links. GIO (Thunar, gio open) finds the apps of a type in the mimeinfo.cache
 # of each applications folder; ~/.local/share/applications has none, and a desktop file there with
@@ -26,7 +27,7 @@ image/webp=imv-dir.desktop
 image/x-bmp=imv-dir.desktop
 image/x-farbfeld=imv-dir.desktop
 image/x-png=imv-dir.desktop
-# mpv: video and audio, the MimeType list of its desktop file
+# mpv: video and audio
 application/mxf=mpv.desktop
 application/ogg=mpv.desktop
 application/sdp=mpv.desktop

@@ -40,3 +40,9 @@ gnome-keyring
 # notify-send (foot; deploy-userland's is in the workstation module), shown by mako
 libnotify
 xdg-user-dirs
+# Images and videos, the defaults of etc/xdg/mimeapps.list; the boxes' apps open them here too
+# (userland/host-open). In the userland box until 2026-12-19. pipewire-jack provides the jack that
+# ffmpeg needs, or pacman picks jack2
+imv
+mpv
+pipewire-jack

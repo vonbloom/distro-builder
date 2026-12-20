@@ -1,0 +1,18 @@
+#!/bin/sh
+# Usage: host-open APP FILE...
+# Open files with an app of the host (/usr/local/bin in the image): the boxes have no image viewer or
+# video player, and their imv-dir.desktop and mpv.desktop (applications/) run this. The host's systemd
+# user manager, reached through the shared session bus, launches the host's APP.desktop with them, or
+# the host's default application for each when it has no such app (KDE). FILE: a URI or a path that
+# the host sees too (the home, /tmp, /run/user).
+
+set -eu
+
+[ "$#" -ge 2 ] || { sed -n '2p' "$0" >&2; exit 2; }
+# ExitType=cgroup: gio ends as soon as it has launched the app, and the app would go with the unit.
+# systemd-run looks the program up here, so it runs sh, which the host has too
+# shellcheck disable=SC2016 # expanded by that sh
+exec systemd-run --user --quiet --collect --property=ExitType=cgroup -- /bin/sh -c '
+	app=/usr/share/applications/$0.desktop
+	[ ! -e "$app" ] || exec gio launch "$app" "$@"
+	for file; do gio open "$file"; done' "$@"

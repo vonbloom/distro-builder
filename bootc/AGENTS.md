@@ -489,6 +489,17 @@ Workstation module:
   SDDM's greeter runs one as `sddm`, where podman logged "no subuid ranges found for user" (first
   KDE test, 2026-11-30). `podman.service` (no dash in the name) is not matched.
 
+Dev module (`layers/modules/dev`, since 2026-12-19, the P14s's images):
+
+- **Image or box**: what decides is how often a package changes and whether it can wait for a reboot,
+  not its size: the layers are per package, so a tool is downloaded again only when it changes. Of
+  the 846 and 883 MB that two weekly userland images added (2026-12-06 and 13), VS Code and Brave
+  were about 600. On the host, a weekly image adds 480 to 630 MB, the kernel and the initramfs 240 of
+  them. There are 128 layers at most: more packages also mean more of them sharing one.
+- **`aur.list`**: `apply-layers` installs it with the Containerfile's `/tmp/pacman-aur.conf`, which it
+  removes at the end: the image's `pacman.conf` has no `[aur]`. The package must already be published
+  there, so a new one needs a `build-aur` before the image; `ci/check` only sees that it is listed.
+
 Flatpak module (`layers/modules/flatpak`, since 2026-11-30):
 
 - Flathub is the package's `/usr/share/flatpak/remotes.d/flathub.flatpakrepo`, added to the system
@@ -571,6 +582,10 @@ layer that mango shares, `desktop/sway` and `desktop/mango` go after it):
   ubicacions*) only once Thunar has mounted it. Kept anyway: Thunar is unchanged and any file
   dialog can then browse a mounted share; a Syncthing outbox is the clean one-click save into a
   share (homelab `docs/`).
+- **imv and mpv** (since 2026-12-19, in the userland box before): the defaults of
+  `etc/xdg/mimeapps.list`, which the boxes' apps reach through `host-open` (`userland/`), whose
+  `mimeapps.list` has the same types: change both. `pipewire-jack` is listed because ffmpeg and waybar
+  need a `jack`, and pacman alone picks jack2.
 - **Music module** (`custom/music`, `music-status`, Python; since 2026-11-09, in place of waybar's
   `mpd` module, which showed "Disconnected" with no MPD server): it finds squeezelite's
   established connection to port 3483 in `/proc/net/tcp` (the box shares the host's network). Its

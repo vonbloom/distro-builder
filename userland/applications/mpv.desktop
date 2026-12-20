@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=mpv (host)
+Exec=/usr/local/bin/host-open mpv %U
+Icon=mpv
+NoDisplay=true

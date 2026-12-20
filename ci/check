@@ -93,6 +93,13 @@ for dir in "$LAYERS"/host/*/; do
 			{ echo "host $host: layers.list names a missing layer: $layer"; fail "host $host"; }
 	done < <(grep -vE '^\s*(#|$)' "$dir/layers.list")
 done
+# The [aur] repository must have a layer's AUR packages, or the image build fails
+while read -r list; do
+	while read -r pkg; do
+		grep -qxF -- "$pkg" aur/packages.list || [[ -d aur/local/$pkg ]] ||
+			{ echo "${list#"$LAYERS"/}: $pkg is not in aur/packages.list"; fail "aur.list"; }
+	done < <(grep -vE '^\s*(#|$)' "$list")
+done < <(find "$LAYERS" -name aur.list)
 # A layer is a directory with a packages.list or an overlay/
 while read -r dir; do
 	[[ -f $dir/packages.list || -d $dir/overlay ]] || { echo "${dir#"$LAYERS"/}: no packages.list or overlay/"; fail "layer $dir"; }

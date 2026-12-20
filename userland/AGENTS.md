@@ -64,6 +64,12 @@
   session helper, and the hosts have no Flatpak (exit 127, nothing printed). `systemd-run --user`
   from the box reaches the host's user manager through the shared session bus, but looks the
   program up in the box: it runs `/bin/sh`, which then finds `footclient` on the host.
+- `host-open` (imv and mpv, in the host images since 2026-12-19) goes the same way, with
+  `ExitType=cgroup`: `gio launch` ends as soon as it has started the app, and systemd would then kill
+  the app with the unit. It launches the host's desktop file, not the command, so several files
+  selected in Thunar still open in one window. Its desktop files are in `/usr/local/share`, or
+  installing imv or mpv in playground would fail ("exists in filesystem"); there they win over the
+  packages' ones.
 - Brave Origin keeps its data in `~/.config/BraveSoftware/Brave-Origin`, not Brave's `Brave-Browser`,
   and its launcher reads `brave-origin-flags.conf` (dotfiles). "Proceed with Origin for free on
   Linux" shows only once (`brave.origin.free_tier_accepted` in `Local State`): accept it before

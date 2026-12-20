@@ -34,8 +34,9 @@ FROM base AS system
 ARG RECIPE=p14s
 # The build server's address (lib/config.sh): apply-layers puts it in place of @SERVER@
 ARG SERVER
-# The [aur] repository, only for this step (the image's pacman.conf stays the base layer's). Local
-# test runs against an unsigned repository: --build-arg AUR_SIGLEVEL=Never
+# The [aur] repository, only while the image is built (its pacman.conf stays the base layer's):
+# /tmp/pacman-aur.conf, for bootc here and for the layers' aur.list in apply-layers, which removes
+# it. Local test runs against an unsigned repository: --build-arg AUR_SIGLEVEL=Never
 ARG AUR_SERVER=http://${SERVER}/aur
 ARG AUR_SIGLEVEL=Required
 
@@ -46,8 +47,7 @@ RUN --mount=type=bind,source=keys/distro-builder.asc,target=/distro-builder.asc 
     pacman-key --lsign-key CF471E6685974BF43EA113623F9EBD77B1E60E55 && \
     cp /etc/pacman.conf /tmp/pacman-aur.conf && \
     printf '\n[aur]\nSigLevel = %s\nServer = %s\n' "$AUR_SIGLEVEL" "$AUR_SERVER" >> /tmp/pacman-aur.conf && \
-    pacman --config /tmp/pacman-aur.conf -Sy --noconfirm --needed bootc bubblewrap dosfstools e2fsprogs && \
-    rm /tmp/pacman-aur.conf
+    pacman --config /tmp/pacman-aur.conf -Sy --noconfirm --needed bootc bubblewrap dosfstools e2fsprogs
 # The overlays are copied by apply-layers, not COPY: COPY gives existing directories the checkout's
 # modes (775 on /etc/systemd with the server's umask 0002).
 # bootc's units need no preset ("disable *" in 81-base.preset is fine): its generator and other

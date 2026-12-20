@@ -17,3 +17,6 @@ brave-origin-bin
 # pandoc without Arch's Haskell libraries (reviewed 2026-11-02: the upstream release binary and
 # source tarball, with their checksums)
 pandoc-bin
+# shellcheck without them too (reviewed 2026-12-19: the upstream static release binary, with its
+# checksum)
+shellcheck-bin

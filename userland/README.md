@@ -1,10 +1,11 @@
 # userland image
 
-The image of the `userland` distrobox, where everything interactive runs (VS Code, Brave, neovim,
-Ansible...), and of `playground`, the box for trying packages. The boxes are created from the image
-and replaced by the next one instead of being upgraded in place: the same contents on every
-machine, no first setup that installs hundreds of packages on each of them, and a previous tag to
-go back to.
+The image of the `userland` distrobox, for the apps that change often and should not wait for a
+reboot (VS Code, Brave) and those that work projects need beside them, and of `playground`, the box
+for trying packages. Command line tools go in the host images (`bootc/layers/modules/dev`). The
+boxes are created from the image and replaced by the next one instead of being upgraded in place:
+the same contents on every machine, no first setup that installs hundreds of packages on each of
+them, and a previous tag to go back to.
 
 | File | What it is |
 |---|---|
@@ -12,7 +13,8 @@ go back to.
 | `packages.list` | the packages, with what each group is for |
 | `distrobox.ini` | the boxes for `distrobox assemble`: `[playground]` (image, volume, flags) and `[userland]` (plus the apps and commands exported to the host) |
 | `dbus-1/services/` | D-Bus services the host's session bus starts in the box (xfconf) |
-| `mimeapps.list` | default applications in the boxes (`/etc/xdg/mimeapps.list`: xdg-open, Thunar): images in imv, video and audio in mpv, PDFs and web links in Brave |
+| `mimeapps.list` | default applications in the boxes (`/etc/xdg/mimeapps.list`: xdg-open, Thunar): images in the host's imv, video and audio in its mpv, PDFs and web links in Brave |
+| `host-open`, `applications/` | opens files with an app of the host (`/usr/local/bin`), and the desktop files that make it the boxes' imv and mpv; a host without them (KDE) uses its own default |
 | `xdg-terminal-exec` | the boxes' terminal (`/usr/local/bin`): what Thunar opens in a terminal (text files in nvim) opens in a window of the host's foot server, running in the box |
 | `build` | builds the image and pushes it to the registry |
 
@@ -34,8 +36,10 @@ image" notification with the changes since the previous one.
 
 1. Try the package in `playground` (`playground`, then `sudo pacman -S <package>`): the same image,
    with the same repositories.
-2. Add it to `packages.list`, and to `exported_apps` or `exported_bins` in `distrobox.ini` if the
-   host must see it. An AUR package must be in `aur/packages.list` too (built into `[aur]`).
+2. A command line tool, or an app that can wait for a reboot to be updated, goes in a layer of the
+   host images ([bootc/README.md](../bootc/README.md)). Anything else: add it to `packages.list`, and
+   to `exported_apps` or `exported_bins` in `distrobox.ini` if the host must see it. An AUR package
+   must be in `aur/packages.list` too (built into `[aur]`).
 3. Push, and start a build by hand if it cannot wait until Sunday.
 
 ## On the laptops

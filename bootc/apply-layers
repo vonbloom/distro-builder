@@ -1,9 +1,9 @@
 #!/usr/bin/bash
 # Apply the layers of a host to the container being built (bootc/Containerfile): the layers named
 # in bootc/layers/host/<host>/layers.list, in that order, then the host directory itself. Each
-# layer installs its packages.list, then copies its overlay/ to /, with the build server's address
-# (the SERVER build argument) in place of @SERVER@. Then the sigstore key, the presets and the
-# locales.
+# layer installs its packages.list and its aur.list (packages of the [aur] repository), then copies
+# its overlay/ to /, with the build server's address (the SERVER build argument) in place of
+# @SERVER@. Then the sigstore key, the presets and the locales.
 set -euo pipefail
 
 host=$1
@@ -36,10 +36,16 @@ for layer in "${layers[@]}"; do
 		mapfile -t pkgs < <(grep -vE '^\s*(#|$)' "$dir/packages.list")
 		((${#pkgs[@]} == 0)) || pacman -S --noconfirm --needed "${pkgs[@]}"
 	fi
+	# The Containerfile's configuration with [aur], whose database it synced: no -y
+	if [[ -f $dir/aur.list ]]; then
+		mapfile -t pkgs < <(grep -vE '^\s*(#|$)' "$dir/aur.list")
+		((${#pkgs[@]} == 0)) || pacman --config /tmp/pacman-aur.conf -S --noconfirm --needed "${pkgs[@]}"
+	fi
 	if [[ -d $dir/overlay ]]; then
 		copy_overlay "$dir/overlay"
 	fi
 done
+rm -f /tmp/pacman-aur.conf
 
 # The key that the base layer's policy.json checks the registry's images with
 install -D -m 644 /ctx/keys/distro-builder-sigstore.pub /etc/pki/containers/distro-builder.pub

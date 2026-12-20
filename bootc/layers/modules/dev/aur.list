@@ -1,0 +1,4 @@
+# From the [aur] repository (aur/packages.list): upstream's binaries, where Arch's packages bring
+# their Haskell libraries (shellcheck 55 packages and 158 MiB, pandoc-cli 238 packages)
+shellcheck-bin
+pandoc-bin

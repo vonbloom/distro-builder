@@ -3,9 +3,9 @@
 Build and distribution tooling for a personal, immutable CachyOS/Arch-based distro on
 [bootc](https://github.com/bootc-dev/bootc), and until 2026-12-14 on
 [arkdep](https://github.com/arkanelinux/arkdep). The root filesystem of each laptop is a read-only
-image built here; interactive software lives in a distrobox (`userland`), whose image is
-also built here, with a small repository of prebuilt AUR packages. An installer ISO puts the whole thing on a
-new machine.
+image built here, command line tools included; the apps that change often (VS Code, Brave) live in a
+distrobox (`userland`), whose image is also built here, with a small repository of prebuilt AUR
+packages. An installer ISO puts the whole thing on a new machine.
 
 | Tool | What it produces | Where it is published | When |
 |---|---|---|---|
