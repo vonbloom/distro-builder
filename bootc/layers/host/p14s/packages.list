@@ -4,3 +4,7 @@ linux-firmware-intel
 linux-firmware-realtek
 # Vulkan for the Renoir iGPU (mesa itself is in the sway layer)
 vulkan-radeon
+# alsactl, run by its udev rule as a card appears, creates the control that the digital microphone's
+# mute works on and ties the key's LED to it. Without it the LED followed the analog microphone's,
+# always muted, and stayed on (bootc/AGENTS.md)
+alsa-utils
