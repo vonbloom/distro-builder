@@ -11,6 +11,8 @@ shfmt
 # nvim's pickers search with them
 ripgrep
 fd
+# Over a tmux window, C-a g (dotfiles): the projects with a dev container have their own there
+lazygit
 # note export (dotfiles scripts/.local/bin/note): Markdown to PDF, with pandoc (aur.list); typst
 # finds any installed font, where groff's ms only has its own (no ☐ ☒ for task lists, no PNG images)
 typst
