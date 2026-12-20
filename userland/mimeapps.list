@@ -3,11 +3,13 @@
 # desktop files here (applications/) open the files there (host-open). The types are the MimeType
 # lists of the real ones, as in the host's own list (bootc/layers/modules/wlroots-session)
 [Default Applications]
-# Brave: PDFs and web links. GIO (Thunar, gio open) finds the apps of a type in the mimeinfo.cache
+# Brave: PDFs, web pages and links. GIO (Thunar, gio open) finds the apps of a type in the mimeinfo.cache
 # of each applications folder; ~/.local/share/applications has none, and a desktop file there with
 # the same name (the hand-made brave-origin.desktop with the profile) hides the image's: without
 # these lines PDFs opened in GIMP and links had no application
 application/pdf=brave-origin.desktop
+application/xhtml+xml=brave-origin.desktop
+text/html=brave-origin.desktop
 x-scheme-handler/http=brave-origin.desktop
 x-scheme-handler/https=brave-origin.desktop
 image/avif=imv-dir.desktop

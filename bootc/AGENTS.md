@@ -586,6 +586,12 @@ layer that mango shares, `desktop/sway` and `desktop/mango` go after it):
   `etc/xdg/mimeapps.list`, which the boxes' apps reach through `host-open` (`userland/`), whose
   `mimeapps.list` has the same types: change both. `pipewire-jack` is listed because ffmpeg and waybar
   need a `jack`, and pacman alone picks jack2.
+- **`xdg-open`** (since 2026-12-20; until then nothing opened a link or a file from the host's terminal) is
+  ours, over `gio open`: xdg-utils' own finds no application for Markdown, JSON or Python, which have the
+  text's only as a parent type. A package that needs xdg-utils would fail the build on that file. Web links,
+  PDFs and directories go to the userland box by the launchers it exports (`userland-*.desktop`, named in
+  `mimeapps.list`: a renamed export needs the change there). `setsid`, because closing the tmux window it ran
+  in closed the application. `xdg-terminal-exec` is what GIO runs for `Terminal=true` (nvim): it knows no foot.
 - **Music module** (`custom/music`, `music-status`, Python; since 2026-11-09, in place of waybar's
   `mpd` module, which showed "Disconnected" with no MPD server): it finds squeezelite's
   established connection to port 3483 in `/proc/net/tcp` (the box shares the host's network). Its

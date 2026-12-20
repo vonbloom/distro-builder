@@ -13,7 +13,7 @@ them, and a previous tag to go back to.
 | `packages.list` | the packages, with what each group is for |
 | `distrobox.ini` | the boxes for `distrobox assemble`: `[playground]` (image, volume, flags) and `[userland]` (plus the apps and commands exported to the host) |
 | `dbus-1/services/` | D-Bus services the host's session bus starts in the box (xfconf) |
-| `mimeapps.list` | default applications in the boxes (`/etc/xdg/mimeapps.list`: xdg-open, Thunar): images in the host's imv, video and audio in its mpv, PDFs and web links in Brave |
+| `mimeapps.list` | default applications in the boxes (`/etc/xdg/mimeapps.list`: xdg-open, Thunar): images in the host's imv, video and audio in its mpv, PDFs, web pages and links in Brave |
 | `host-open`, `applications/` | opens files with an app of the host (`/usr/local/bin`), and the desktop files that make it the boxes' imv and mpv; a host without them (KDE) uses its own default |
 | `xdg-terminal-exec` | the boxes' terminal (`/usr/local/bin`): what Thunar opens in a terminal (text files in nvim) opens in a window of the host's foot server, running in the box |
 | `build` | builds the image and pushes it to the registry |

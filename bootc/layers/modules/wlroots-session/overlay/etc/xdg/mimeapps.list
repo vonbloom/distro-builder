@@ -1,6 +1,13 @@
 # Default applications of the sway and mango sessions. imv-dir opens the file with the rest of its
 # folder (next/previous image); the types are the MimeType lists of imv's and mpv's desktop files
 [Default Applications]
+# The userland box's browser and file manager, as it exports them to ~/.local/share/applications
+application/pdf=userland-brave-origin.desktop
+application/xhtml+xml=userland-brave-origin.desktop
+inode/directory=userland-thunar.desktop
+text/html=userland-brave-origin.desktop
+x-scheme-handler/http=userland-brave-origin.desktop
+x-scheme-handler/https=userland-brave-origin.desktop
 image/avif=imv-dir.desktop
 image/bmp=imv-dir.desktop
 image/gif=imv-dir.desktop

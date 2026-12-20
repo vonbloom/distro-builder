@@ -1,0 +1,10 @@
+#!/bin/sh
+# Usage: xdg-terminal-exec [COMMAND [ARG...]]
+# A terminal with COMMAND in it, or the shell: a new window of the tmux that this runs in, or else one of
+# foot. GIO (xdg-open) starts with it the applications whose desktop file says Terminal=true, as nvim for
+# text files
+
+set -eu
+
+[ -z "${TMUX:-}" ] || exec tmux new-window "$@"
+exec footclient --no-wait -- "$@"

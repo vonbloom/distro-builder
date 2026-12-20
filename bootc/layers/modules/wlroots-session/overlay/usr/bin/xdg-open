@@ -1,0 +1,10 @@
+#!/bin/sh
+# Usage: xdg-open FILE|URL
+# Open a file or a link with its default application (/etc/xdg/mimeapps.list). In place of xdg-utils'
+# own: GIO also knows that Markdown or JSON are text, and runs terminal applications (xdg-terminal-exec)
+
+set -eu
+
+[ "$#" -eq 1 ] || { sed -n '2p' "$0" >&2; exit 1; }
+# A session of its own, or closing the terminal it was opened from would close the application too
+exec setsid --wait gio open "$1"
