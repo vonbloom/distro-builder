@@ -152,11 +152,11 @@
     "pulseaudio": {
         // "scroll-step": 1, // %, can be a float
         // Between the output and the input an em and an en space: the speaker icon covered the
-        // two plain spaces that were there
+        // two plain spaces that were there. An em space before the Bluetooth icon too: they overlapped
         "format": "{volume}% {icon}\u2003\u2002{format_source}",
-        "format-bluetooth": "{volume}% {icon}\u2003\u2002{format_source}",
-        "format-bluetooth-muted": "󰝟 {icon}\u2003\u2002{format_source}",
-        "format-muted": "󰝟\u2003\u2002{format_source}",
+        "format-bluetooth": "{volume}% {icon}\u2003\u2003\u2002{format_source}",
+        "format-bluetooth-muted": "\u2003{icon}\u2003\u2003\u2002{format_source}",
+        "format-muted": "\u2003\u2002{format_source}",
         "format-source": "{volume}% ",
         "format-source-muted": "",
         "format-icons": {

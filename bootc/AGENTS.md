@@ -620,7 +620,8 @@ layer that mango shares, `desktop/sway` and `desktop/mango` go after it):
   takes `font-weight` only in hundreds: `450` is "unknown value for property", and a reload with
   such an error ends waybar (exit 1).
 - **Waybar icons**: glyphs of JetBrainsMono Nerd Font, the fallback after Adwaita Sans. It lacks
-  Font Awesome 5/6 codepoints (e.g. `U+F590`, `U+F769`): use Nerd Font glyphs (`md-*`). Adwaita
+  Font Awesome 5/6 codepoints (e.g. `U+F590`, `U+F769`): use Nerd Font glyphs (`md-*`), but not for
+  two states of one icon: `md-*` are drawn smaller than `fa-*` (the muted speaker was). Adwaita
   Sans has glyphs of its own in the private use area (`U+E000`-`U+E2DC`, `U+EE01`-`U+EEE1`,
   `U+F6C3`), which would replace a Nerd icon there: check new ones with `fc-list ":charset=<hex>"`
   (JetBrainsMono listed, Adwaita Sans not). Some icons draw past their width over what follows (the
