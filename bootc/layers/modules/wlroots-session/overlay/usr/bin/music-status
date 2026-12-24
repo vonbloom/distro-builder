@@ -53,13 +53,16 @@ def request(server, player, command):
 
 def player_id(server, address):
     """The player at that address, or else the connected one at its IP: right after squeezelite
-    reconnects (a restart, a resume), Lyrion may still list the port of the dead connection."""
+    reconnects (a restart, a resume), Lyrion may still list the port of the dead connection. Or
+    else the connected one with this machine's name, which squeezelite takes: when it reconnects
+    through another interface (docking), Lyrion keeps the old IP."""
     players = request(server, "", ["players", 0, 100]).get("players_loop", [])
     host = address.rsplit(":", 1)[0]
     same_host = [p for p in players if p.get("connected")
                  and p.get("ip", "").rsplit(":", 1)[0] == host]
     exact = [p for p in players if p.get("ip") == address]
-    return (exact or same_host or [{}])[0].get("playerid")
+    same_name = [p for p in players if p.get("connected") and p.get("name") == socket.gethostname()]
+    return (exact or same_host or same_name or [{}])[0].get("playerid")
 
 
 def clock(seconds):

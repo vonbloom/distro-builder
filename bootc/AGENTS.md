@@ -599,8 +599,10 @@ layer that mango shares, `desktop/sway` and `desktop/mango` go after it):
   the status comes from the JSON-RPC API on Lyrion's web port (9000). So no configuration and
   nothing of the network in the repository. Right after squeezelite reconnects (a restart, a
   resume) Lyrion may still list the port of the dead connection: it then takes the connected
-  player at the same IP (the first version stayed hidden after quick restarts). `python` is listed
-  in this module for it, though apparmor already pulls it in.
+  player at the same IP (the first version stayed hidden after quick restarts), or else the one
+  with the machine's name, which the dotfiles' unit gives squeezelite: reconnected through another
+  interface (docking), Lyrion kept the old IP and the module stayed hidden (2026-12-24). `python`
+  is listed in this module for it, though apparmor already pulls it in.
 - **Firmware module** (`custom/firmware`, `firmware-update-status`, Python; 2026-12-15):
   `fwupdmgr get-updates --json` as the user (D-Bus, no polkit), which also lists the updates a
   closed lid holds back (`Problems: lid-is-closed`, flag `updatable-hidden`): the tooltip marks
