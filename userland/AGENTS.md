@@ -5,8 +5,9 @@
 - The boxes' first start must not install anything: `distrobox-init` runs its package setup
   (`pacman -Syy`, `pacman -Su`, its dependency list, locales) only when `/.containersetupdone` is
   missing, so the image creates it and has those packages (the list in `packages.list` is
-  `setup_pacman` of distrobox 1.8.2.5; recheck it when distrobox changes it). The box then starts
-  in seconds and never upgrades itself: updates are a new image.
+  `setup_pacman` of distrobox 1.8.2.5, the same in 2.0.0's distrobox-init 1.8.2.6; recheck it when
+  distrobox changes it). The box then starts in seconds and never upgrades itself: updates are a
+  new image.
 - `locale-gen` with the hosts' list (`bootc/layers/base/overlay/etc/locale.gen`): a box inherits
   `LANG` from its host, and distrobox-init generated that locale in its setup, which the image
   skips. `glibc-locales` did the same with 222 MiB of every locale. The Containerfile installs
@@ -43,8 +44,13 @@
   0002 on the build server) would end up in the image (the same trap as bootc/apply-layers).
 - `distrobox.ini` carries `@SERVER@`; the Containerfile writes it to the image with the `SERVER`
   build argument in its place.
-- `distrobox.ini`: values without spaces are sourced by `distrobox assemble` (`$(id -u)` in
-  `additional_flags` works); `exported_bins_path` is left at its default (`$HOME/.local/bin`).
+- `distrobox.ini`: distrobox 2 (Go, in the host images since 2026-12-27) passes the values as
+  written, split at spaces, with no shell. `userland-update` puts the UID in place of `$(id -u)`
+  (`DOCKER_HOST` in `additional_flags`), which distrobox 1 expanded itself; left as it was, it came
+  out as `-u )/podman/podman.sock`, podman's `--user`, and the new box did not start ("unable to
+  find user", 2026-12-28). Any other expansion needs the same. Its `rm` warns about exported icons
+  that are not there, each twice: harmless. `exported_bins_path` is left at its default
+  (`$HOME/.local/bin`).
   Exports only happen when a box is created, which is fine: every update recreates it.
 - `exported_apps` takes every desktop file the box sees whose `Exec` or `Name` has the word, `$HOME`
   included, except those already calling `distrobox-enter`: `brave` would match Origin's too, and a

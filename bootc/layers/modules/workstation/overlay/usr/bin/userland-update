@@ -86,7 +86,10 @@ trap 'rm -rf -- "$work"' EXIT
 read_manifest() {
 	local pinned=$1
 	run_image() { podman run --rm --network none --entrypoint "$1" "$pinned" "${@:2}"; }
-	run_image cat /usr/share/userland/distrobox.ini | sed "s|^image=.*|image=$pinned|" >"$work/distrobox.ini"
+	# distrobox 2 passes the values as written, split at spaces, with no shell: the UID goes in
+	# here, where distrobox 1 expanded $(id -u) itself (DOCKER_HOST in additional_flags)
+	run_image cat /usr/share/userland/distrobox.ini |
+		sed -e "s|^image=.*|image=$pinned|" -e "s|\$(id -u)|$(id -u)|g" >"$work/distrobox.ini"
 	mkdir -p "$work/dbus"
 	run_image tar -C /usr/share/userland/dbus-1/services -cf - . | tar -C "$work/dbus" -xf - --no-same-owner
 }
